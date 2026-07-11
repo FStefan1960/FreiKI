@@ -213,6 +213,14 @@ Beachten Sie die internen Richtlinien Ihrer Organisation. Auch wenn FreiKI die D
 ### Automatisierte Prüfung auf sensible Inhalte
 Eingaben im Chat und im Excel-Chat werden automatisiert auf bestimmte Stichworte geprüft (u. a. zu Diagnosen, Medikamenten, psychischen Erkrankungen, Sucht, Behinderung/Pflege). Bei einem Treffer wird ausschließlich protokolliert, **wer wann welches Werkzeug genutzt hat** – niemals der Inhalt der Eingabe selbst. Diese Protokollierung dient der Rechenschaftspflicht nach Art. 5 Abs. 2 und Art. 32 DSGVO sowie der Umsetzung der internen Dienstanweisung, wonach besonders schützenswerte Daten (Art. 9 DSGVO) grundsätzlich nicht in FreiKI eingegeben werden dürfen.
 
+Ein Log-Eintrag enthält ausschließlich diese vier Felder – niemals den Inhalt der Anfrage:
+
+| Zeitpunkt | Benutzername | Werkzeug | Kategorie |
+|---|---|---|---|
+| 11.07.2026, 14:32 Uhr | m.mustermann | Chat | Diagnose/Befund |
+
+Diese Protokollierung dient **nicht der Kontrolle oder Leistungsbewertung** einzelner Mitarbeitender, sondern ausschließlich dem Nachweis der Rechenschaftspflicht gegenüber Aufsichtsbehörden. Für Nutzer:innen mit der Rolle **BGT (Berufsgeheimnisträger)** ist ein solcher Treffer ausdrücklich **kein Problem**: Für sie gilt im Rahmen ihrer fachlichen Aufgabe eine dokumentierte Ausnahme von Regel 2 der Dienstanweisung, sodass die Eingabe besonders schützenswerter Daten dort ausdrücklich zulässig ist.
+
 ### Web-Recherche
 Nur dieser Modus überträgt Anfragen ins Internet. Alle anderen Werkzeuge laufen vollständig intern.
 
