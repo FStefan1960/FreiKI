@@ -1,67 +1,191 @@
 # FreiKI – Hilfe / Häufige Fragen
 
+Stand: Benutzerhandbuch 0.7.8 (August 2026). Jeder Abschnitt ist ein eigener Hilfe-Chunk.
+
 ## Was ist FreiKI?
-FreiKI ist ein quelloffener, DSGVO-konformer KI-Assistent, der vollständig auf eigenen Servern läuft. Ihre Eingaben verlassen die Einrichtung nicht. Wichtig: FreiKI ist ein Hilfsinstrument. Bitte prüfen Sie alle Ergebnisse, die Verantwortung liegt bei Ihnen.
 
-## Wie lese ich mir eine Antwort vorlesen?
-Unter jeder Antwort von FreiKI finden Sie die Schaltfläche „Vorlesen". Ein Klick liest Ihnen die Antwort auf Deutsch vor. Ein erneuter Klick stoppt die Wiedergabe.
+FreiKI ist Ihr interner KI-Assistent. Er läuft als selbst gehostete Anwendung auf einem Server Ihrer Organisation. Ihre Eingaben werden nicht zum Training der KI verwendet. FreiKI ist ein Hilfsinstrument: Alle Ergebnisse müssen geprüft werden. Die Verantwortung liegt bei Ihnen.
 
-## Wie kopiere ich eine Antwort?
-Unter jeder Antwort gibt es die Schaltfläche „Kopieren". Damit übernehmen Sie den Text in die Zwischenablage.
+## Darf ich auf der öffentlichen Demo vertrauliche Daten eingeben?
 
-## Wie wandle ich eine Audioaufnahme in Text um (Transkription)?
-Wählen Sie in der Seitenleiste „Transkription". Laden Sie Ihre Audiodatei hoch. Das fertige Transkript erhalten Sie per E-Mail.
+Nein. Auf der öffentlichen Demo erscheint vor dem Login ein Hinweis: Dort läuft ein Online-Sprachmodell eines externen Anbieters. Geben Sie dort keine echten, vertraulichen oder personenbezogenen Daten ein. In einer produktiven Installation bleiben Chat, Wissen, Archiv und Sprachverarbeitung auf der eigenen Infrastruktur. Ausnahmen sind bewusst gekennzeichnet (Web-Recherche, Bildgenerierung, Piktogramme, optionales Weiterbearbeiten von Diagrammen in draw.io).
 
-## Wie finde ich Piktogramme (Bildkarten)?
-Wählen Sie in der Seitenleiste „Piktogramme". Geben Sie einen Begriff ein. Die Bilder stammen aus der freien ARASAAC-Sammlung.
+## Warum sehe ich bestimmte Menüpunkte, Werkzeuge oder das Archiv nicht?
 
-## Wie fülle ich ein Formular aus (Formular-Chat)?
-Wählen Sie „Formular-Chat" aus der Seitenleiste, wählen Sie die gewünschte Vorlage (z. B. Kindergeldantrag) und beantworten Sie die Fragen im Chat Schritt für Schritt. Am Ende erhalten Sie das ausgefüllte Formular als PDF zum Herunterladen und Ausdrucken.
+Das Erscheinungsbild und die sichtbaren Einträge hängen von der Freigabe Ihres Kontos und der Einrichtung der Instanz ab. Was im Handbuch beschrieben ist, muss in Ihrer App nicht alles sichtbar sein – das ist kein Fehler. Bei Bedarf die Administration fragen.
 
-## Ich habe ein Formular begonnen, aber noch nicht fertig ausgefüllt – was jetzt?
-Klicken Sie im Formular-Chat auf „Speichern". Sie erhalten eine achtstellige PIN. Damit können Sie unter „Bereits begonnenes Formular fortsetzen (PIN)" innerhalb von 7 Tagen an derselben Stelle weitermachen. Danach wird die Sitzung automatisch gelöscht.
+## Wie öffne ich FreiKI und installiere es als App?
 
-## Wer kann neue Formularvorlagen anlegen?
-Nur Admins und Manager können über „Formular-Vorlagen" neue Scans hochladen und die Felder markieren. Alle angemeldeten Nutzer können anschließend den Formular-Chat nutzen.
+FreiKI läuft im Browser – keine Installation notwendig. Unterstützte Browser: Chrome, Edge, Firefox, Safari (aktuell). Als App installieren (PWA, empfohlen): Adresse im Browser öffnen und „Zum Startbildschirm hinzufügen“ (iOS/Android) bzw. das Installations-Symbol in der Adressleiste wählen (Chrome/Edge am PC).
 
-## Wie lege ich als Admin/Manager eine neue Formularvorlage an?
-Öffnen Sie „Formular-Vorlagen" in der Seitenleiste, vergeben Sie Kurzname und Titel und laden Sie den Scan als PDF, JPG oder PNG hoch. Das Formular wird automatisch in Seitenbilder zerlegt, danach gelangen Sie direkt in den Editor zum Markieren der Felder.
+## Wie melde ich mich an und ändere ich das Passwort?
 
-## Wie markiere ich die Felder auf dem Scan?
-Ziehen Sie im Editor mit der Maus ein Feld über die Stelle im Scan, an der die Antwort später eingetragen werden soll. Vergeben Sie einen technischen Feldnamen, wählen Sie den Feldtyp (Text, Zahl, Datum oder Checkbox) und formulieren Sie die Frage, die im Formular-Chat gestellt wird. Ein Klick auf ein bereits markiertes Feld öffnet es wieder zum Bearbeiten oder Löschen.
+Benutzername und Passwort erhalten Sie in der Regel von Ihrer Administration. Nach dem ersten Login empfehlen wir, das Passwort zu ändern: Konto-Menü unten links (Avatar/Name) → Passwort ändern. Mindestlänge 6 Zeichen. Abmelden: Ausgang-Button neben dem Avatar.
 
-## Wie schalte ich eine Formularvorlage für alle Nutzer frei?
-Setzen Sie im Editor den Haken bei „Formular ist aktiv" und klicken Sie auf „Felder speichern". Nur aktive Vorlagen erscheinen später im Formular-Chat.
+## Kann ich mir selbst einen Zugang einrichten?
 
-## Wie ändere ich mein Passwort?
-Klicken Sie unten links auf das Schloss-Symbol.
+Nur wenn Ihre Instanz die Selbstregistrierung anbietet. Dann gibt es ein öffentliches Formular „Zugang beantragen“ (/register.html): Name, Dienststelle, Funktion, Telefon und E-Mail. Eine Administratorin oder ein Administrator prüft die Anfrage und schaltet Sie frei – erst danach kommen die Zugangsdaten per E-Mail. Ohne Freischaltung gibt es keinen Login. Ist das Formular nicht erreichbar, ist die Selbstregistrierung ausgeschaltet.
 
-## Welche Werkzeuge gibt es?
-- **Chat**: Allgemeine Fragen.
-- **Zusammenfassen/OCR**: Texte und Dokumente erkennen und zusammenfassen.
-- **Übersetzen**: Ins Deutsche übersetzen.
-- **Übersetzen nach …**: In eine andere Sprache übersetzen.
-- **Leichte Sprache**: Texte einfach und verständlich aufbereiten.
-- **Berichte & Dokumente**: Professionell formulieren.
-- **MultiDoc**: Mehrere Dokumente vergleichen oder zusammenfassen.
-- **Web-Recherche**: Aktuelle Informationen aus dem Internet.
-- **Wissen** (z. B. Verkehrsregeln, SGB IX): Gezielte Suche in hinterlegten Dokumenten.
-- **Piktogramme**: Bildkarten aus der ARASAAC-Sammlung suchen, herunterladen oder drucken.
+## Warum muss ich um Mitternacht neu anmelden?
+
+Die Sitzung gilt bis Mitternacht (Europe/Berlin). Die Anmeldung ist bewusst auf den Kalendertag begrenzt. Danach melden Sie sich erneut an.
+
+## Kann ich die Oberfläche in einer anderen Sprache nutzen?
+
+Ja. Auf der Anmeldeseite können Sie die Oberflächensprache wählen: Deutsch, Englisch, Französisch, Spanisch, Russisch, Indonesisch, Malagasy. Zusätzlich können Sie im Konto-Menü eine feste Chat-Antwortsprache setzen (Freitext, z. B. „Englisch“, „italiano“) – unabhängig von der Oberflächensprache. Der Chat versteht und antwortet in vielen Sprachen.
+
+## Was ist Zwei-Faktor-Authentifizierung (2FA) und was sind Passkeys?
+
+Administratoren und Berufsgeheimnisträger (Rolle BGT) müssen Zwei-Faktor-Authentifizierung einrichten: Authenticator-App, Backup-Codes, optional Passkey / Face ID / Touch ID. Einrichtung im Konto-Menü unter „Sicherheit: 2FA / Passkeys“. Statt Passwort oder TOTP-Code können Sie sich danach per Face ID, Touch ID oder Windows Hello anmelden.
+
+## Ich habe den Authenticator verloren – was tun?
+
+Backup-Codes aus dem 2FA-Setup verwenden oder die Administration um ein Zurücksetzen bitten (erneute Einrichtung nach Passwortbestätigung).
+
+## Was ist die Datenschutz-Schulung beim ersten Login?
+
+Wo aktiviert, erscheint beim ersten Login eine Datenschutz-Schulung. Alle Folien müssen durchgeklickt werden; die Teilnahme wird dokumentiert.
+
+## Wie ist die App aufgebaut?
+
+Links die Seitenleiste mit den Tabs Werkzeuge, Wissen und (falls vorhanden) Extras. Oben die Kopfzeile mit aktuellem Werkzeug, Button „+ Neu“, Hilfe „?“ und ggf. Team-Chat. In der Mitte das Chatfenster mit Verlauf, Eingabezeile und Datei-Upload. Unten links öffnet Avatar/Name das Konto-Menü; daneben der Abmelden-Button. Die Hilfe (Fragezeichen oben rechts) öffnet einen kleinen Assistenten zu Bedienung und Funktionen.
+
+## Wie sende ich eine Nachricht im Chat?
+
+Text eingeben und Enter zum Senden. Im Konto-Menü umstellbar auf „Enter = neuer Absatz“. Shift+Enter erzeugt immer einen Absatz. Inhalt aus der Zwischenablage über „Einfügen“. Dateien per Büroklammer anhängen oder per Drag & Drop ins Eingabefeld ziehen. Auf dem Smartphone kann der Upload die Kamera öffnen.
 
 ## Wie lade ich eine Datei hoch?
-Klicken Sie im Eingabefeld auf die Büroklammer oder ziehen Sie die Datei in das Feld.
 
-## Sieht jemand meine Eingaben? / Ist das datenschutzkonform?
-FreiKI läuft lokal auf eigenen Servern. Es werden keine Inhalte an externe KI-Dienste gesendet (außer beim LLM-Backend selbst, das vertraglich zur Nicht-Speicherung verpflichtet ist).
+Klicken Sie im Eingabefeld auf die Büroklammer oder ziehen Sie die Datei in das Feld. Unterstützt je nach Werkzeug: PDF, DOCX, TXT, Bilder. FreiKI liest den Inhalt (inkl. OCR bei Bildern) und bezieht ihn in die Antwort ein. MultiDoc erlaubt mehrere Dateien gleichzeitig.
 
-## Was ist der Team-Chat (Mattermost)?
-Unter chat.freiki.com steht ein interner Team-Chat zur Verfügung. Er läuft vollständig auf den eigenen Servern – Ihre Nachrichten verlassen die Einrichtung nicht. Sie melden sich mit demselben Benutzernamen und Passwort an wie bei FreiKI selbst.
+## Wie diktiere ich Text ins Eingabefeld?
 
-## Wie spreche ich FreiKI im Team-Chat an?
-Im Team-Chat können Sie dem FreiKI-Bot direkt eine Frage stellen. Der Bot durchsucht dabei die freigegebenen Wissensbereiche und antwortet mit Quellenangabe – genau wie in der normalen FreiKI-Oberfläche.
+Das Mikrofon in der Eingabezeile (falls sichtbar) ist für kurze Spracheingabe / Diktat. Lange Aufnahmen gehören ins Werkzeug Transkription. Zusätzlich: auf Smartphones die Mikrofon-Funktion der Tastatur, unter Windows Windows-Taste+H, am Mac zweimal die fn-Taste.
 
-## Was ist das Dokumentenarchiv (Paperless)?
-FreiKI verfügt über ein integriertes Dokumentenmanagementsystem. Eingescannte oder per E-Mail angelieferte Dokumente werden von der KI automatisch gelesen, mit Titeln und Schlagworten versehen und einsortiert. Über die Wissenssuche in FreiKI können Sie anschließend direkt im Archiv suchen.
+## Wo wird der Chatverlauf gespeichert?
 
-## Eine Antwort ist falsch oder unvollständig – was tun?
-FreiKI kann sich irren. Prüfen Sie wichtige Aussagen immer gegen verlässliche Quellen.
+Der Chatverlauf bleibt in Ihrem Browser gespeichert (pro Benutzer und Werkzeug, bis zu 200 Nachrichten). Er wird nicht auf den Server synchronisiert. Nach dem Abmelden bleibt er auf diesem Gerät erhalten; auf einem anderen Gerät oder nach dem Löschen der Browserdaten ist er weg. „+ Neu“ startet einen leeren Chat für das aktuelle Werkzeug.
+
+## Wie lasse ich mir eine Antwort vorlesen?
+
+Unter jeder Antwort finden Sie „Vorlesen (m)“ / „Vorlesen (w)“ – deutsche Stimmen Thorsten und Kerstin. Bei anderer Oberflächensprache eine passende Stimme. Erneuter Klick stoppt. Vorlesen ist als KI-Ausgabe gekennzeichnet.
+
+## Wie kopiere ich eine Antwort oder speichere sie als Word oder PowerPoint?
+
+Unter jeder Antwort: „Kopieren“ übernimmt den Text in die Zwischenablage. „Word“ lädt die Antwort als .docx herunter. „PowerPoint“ erscheint bei gegliederten Texten mit Überschriften und erzeugt eine .pptx. „Erneut senden“ stellt dieselbe Frage noch einmal.
+
+## Was bedeuten die Schaltflächen + Symbole, Diagramme und KI-Kennzeichen?
+
+Bei Leichter Sprache: „+ Symbole“ illustriert den Text experimentell mit Piktogrammen; danach auch als Word exportierbar. Flowcharts und Mindmaps aus dem Chat werden als Diagramm dargestellt. Klick öffnet eine Großansicht (PNG speichern oder – nach Bestätigung – in draw.io weiterbearbeiten; dabei geht der Diagramminhalt an einen externen Dienst). Mathematische Formeln werden lesbar gesetzt. Generierte Bilder und Vorlesen tragen ein KI-Kennzeichen (EU-AI-Act-Transparenz).
+
+## Wie erzeuge ich ein Ablaufdiagramm (Flowchart)?
+
+Im Chat schreiben Sie z. B.: „Erstelle mir ein Flowchart für / mit …“. Das Diagramm wird angezeigt. Zur Weiterbearbeitung nach Bestätigung in draw.io (diagrams.net) öffnen – das überträgt den Diagramminhalt an einen externen Dienst.
+
+## Welche Werkzeuge gibt es?
+
+Auswahl über den Tab Werkzeuge. Sichtbar je nach Konto: Chat; Zusammenfassen/OCR; Übersetzen; Wissenssuche; Berichte & Dokumente; MultiDoc; Web-Recherche; Leichte Sprache; Archiv durchsuchen; Bilder generieren; QR-Code erstellen. Fest darunter (eigene Seiten): QR-/Barcode-Scanner, Formular-Chat, Transkription.
+
+## Was kann das Werkzeug Chat?
+
+Freies Gespräch mit dem Sprachmodell: Formulieren, Kürzen, Rechnen, Checklisten, Flowcharts, erste Orientierung. Datei-Upload: PDF, Word, Text und Bilder (inkl. OCR). Wichtig: Der Chat hat keinen Internetzugang. Kenntnisstand des Modells, kein Live-Web. Für Aktuelles nutzen Sie Web-Recherche.
+
+## Wie fasse ich ein Dokument zusammen (OCR)?
+
+Werkzeug „Zusammenfassen / OCR“: Datei, Foto oder eingefügten Text laden. Formate: PDF, DOCX, TXT, Bilder (JPG, PNG, WebP), Scans. Bei Bildern und gescannten PDFs erkennt FreiKI zuerst den Text, danach folgt die Zusammenfassung. Schwerpunkte je nach Texttyp (z. B. Fristen und Beträge bei Bescheiden). Modus wählen, Datei anhängen und senden – eine weitere Eingabe ist nicht nötig.
+
+## Wie übersetze ich einen Text?
+
+Ein Werkzeug für alle Richtungen. Standard ist ins Deutsche. Eine andere Zielsprache einfach dazuschreiben oder per Beispiel-Button wählen (über 100 Sprachen). Funktioniert mit Tipptext, Datei und Foto (inkl. OCR). Stil und Struktur bleiben möglichst erhalten.
+
+## Wie funktioniert die Wissenssuche?
+
+Im Tab Wissen erscheinen nur Bereiche, die Ihre Administration für Sie freigegeben hat. FreiKI antwortet auf Basis der hinterlegten Dokumente und nennt die Quelle. Im Werkzeuge-Tab gibt es oft zusätzlich eine übergreifende Suche über alle für Sie freigegebenen Bereiche. Manager können in freigegebene Bereiche Dokumente hochladen.
+
+## Was macht Berichte & Dokumente?
+
+Erstellt professionelle Texte auf Basis Ihrer Angaben, z. B. Berichte, Stellungnahmen, Protokolle, Anschreiben. FreiKI fragt nach, wenn Angaben fehlen. Eine Vorlage oder Rohnotizen können Sie als Datei hochladen. Die fertige Antwort lässt sich als Word oder PowerPoint speichern.
+
+## Was ist MultiDoc?
+
+Analysiert und vergleicht mehrere Dokumente in einem Schritt. Formate: PDF, DOCX, TXT (mehrere Dateien gleichzeitig, Büroklammer oder Drag & Drop). Zuerst Kurzzusammenfassung je Datei, dann Gemeinsamkeiten und Unterschiede. Anschließend konkrete Fragen zu den hochgeladenen Dateien möglich.
+
+## Wie funktioniert die Web-Recherche – und was ist mit Datenschutz?
+
+Sucht aktuelle Informationen im Internet und fasst sie mit Quellen und URLs zusammen. Datenschutz: Ihre Suchanfrage wird ins Internet übertragen. Keine personenbezogenen oder vertraulichen Daten eingeben.
+
+## Was ist Leichte Sprache und der Symbole-Wizard?
+
+Übersetzt in Leichte Sprache nach dem Regelwerk des Netzwerks Leichte Sprache (Niveau A2): kurze Sätze, einfache Wörter, erklärte Fachbegriffe, aktive Sprache. Ausgabe auf Deutsch, unabhängig von der Eingabesprache. Danach optional „+ Symbole“: zu jeder Zeile passende Piktogramme aus der ARASAAC-Bibliothek vorschlagen lassen (experimentell), danach auch als Word exportierbar.
+
+## Wie durchsuche ich das Archiv (Paperless)?
+
+Werkzeug „Archiv durchsuchen“, sofern Ihre Administration den Zugriff freigeschaltet hat. Filter: Freitext, Korrespondent, Dokumenttyp, Tags, Datumsbereich. Klick auf ein Ergebnis zeigt den erkannten Text – ohne extra Login ins Archiv. Bearbeiten, Löschen oder Umschlagworten erfolgt im Archiv-System selbst, nicht in FreiKI. Die Archivsuche in FreiKI ist nicht dasselbe wie das Archiv-System.
+
+## Wie generiere ich ein Bild?
+
+Werkzeug „Bilder generieren“: Bild aus einer Textbeschreibung (z. B. Clipart, Illustration). Je genauer die Beschreibung, desto besser. Die Ausgabe ist als KI-generiert gekennzeichnet. Je nach Instanz kann ein externer Bilddienst genutzt werden. Keine Fotos von Personen und keine vertraulichen Inhalte als Prompt verwenden.
+
+## Wie erstelle ich einen QR-Code oder eine Visitenkarte?
+
+Werkzeug „QR-Code erstellen“: aus Text oder URL einen herunterladbaren QR-Code. Geeignet für Links, WLAN-Zugangsdaten, Kontaktdaten (vCard) oder interne APPDOC:-Verweise auf Archivdokumente. Für die eigene Visitenkarte gibt es oft den Schnellstart „Meine Visitenkarte (editierbar)“ – füllt Name, Funktion, Telefon, E-Mail aus dem Profil.
+
+## Was ist der QR-/Barcode-Scanner?
+
+Öffnet die Kamera und liest QR-Codes und Barcodes. FreiKI schlägt passende Aktionen vor: Link öffnen; WLAN-Daten anzeigen; Kontakt speichern oder E-Mail starten; EAN/UPC: Produktsuche inkl. Allergenen und Spuren, sofern bekannt; PZN: Suche nach dem Beipackzettel; APPDOC: öffnet das zugehörige Dokument im internen Archiv (nur mit Archivzugriff). Die Kamera-Berechtigung muss der Browser erlauben.
+
+## Was bedeutet APPDOC auf einem QR-Code?
+
+APPDOC:<Dokument-ID> verweist auf ein Dokument im internen Archiv und lässt sich nur innerhalb der App öffnen, nicht mit einer normalen Handy-Kamera. Passend für Aufkleber an Geräten oder Räumen (z. B. Bedienungsanleitung), ohne den Inhalt öffentlich zu machen. Erzeugen im Werkzeug „QR-Code erstellen“: APPDOC: plus Dokument-ID. Beim Scannen erscheint „Dokument öffnen“. Zugriff hängt an den Bereichsrechten des Kontos.
+
+## Wie fülle ich ein Formular aus (Formular-Chat)?
+
+Unter Werkzeuge „Formular-Chat“: aktive Vorlage wählen und Fragen im Dialog beantworten. Am Ende erhalten Sie das ausgefüllte Formular als PDF zum Drucken. Zwischenspeichern: Button Speichern erzeugt eine achtstellige PIN. Damit setzen Sie innerhalb von 7 Tagen unter „Bereits begonnenes Formular fortsetzen“ fort. Danach wird die Sitzung gelöscht. PIN vergessen: ohne PIN kein Fortsetzen – Formular neu beginnen.
+
+## Wer kann Formularvorlagen anlegen?
+
+Nur Admins und Manager unter „Formular-Vorlagen“: Scan hochladen (PDF/JPG/PNG), Felder auf dem Scan markieren (technischer Feldname, Typ Text/Zahl/Datum/Checkbox, Frage für den Chat), Haken „Formular ist aktiv“, Felder speichern. Nur aktive Vorlagen erscheinen im Formular-Chat. Alle angemeldeten Nutzer können den Formular-Chat nutzen.
+
+## Wie transkribiere ich eine Audiodatei?
+
+Lange Aufnahmen im Werkzeug Transkription hochladen. FreiKI transkribiert lokal und schickt das formatierte Transkript an Ihre hinterlegte E-Mail-Adresse. Geeignete Aufnahme-Apps: Sprachmemos (iOS/macOS), Sprachrekorder (Windows). Kurzes Diktieren geht über das Mikrofon in der Eingabezeile, nicht über dieses Werkzeug. Beides verlässt bei einer produktiven Instanz nicht Ihre Infrastruktur.
+
+## Welche Extras und Piktogramme gibt es?
+
+Der Tab Extras erscheint nur, wenn Zusatzangebote hinterlegt sind. Typisch: Tageslosung; IT-Sicherheitslage; Medienspiegel; Gesellschaftstrends; Piktogramme; Tagesplan (druckbar mit Symbolen). Piktogramme: Suche in der ARASAAC-Bibliothek (über 12 000 freie Bildkarten, Lizenz CC BY-NC-SA). Die Bilder werden über FreiKI ausgeliefert. Manche Extras sind auf bestimmte Rollen beschränkt.
+
+## Was ist der Team-Chat und wie spreche ich FreiKI dort an?
+
+Falls eingerichtet, öffnet der Chat-Button in der Kopfzeile den internen Team-Chat (Mattermost). Melden Sie sich dort nicht mit E-Mail und Passwort an. Nutzen Sie den GitLab-Button – dahinter steckt die Verbindung zu Ihrem FreiKI-Konto (kein separates GitLab). Ansprechen: @freiki Ihre Frage (Antwort im Kanal, für alle sichtbar) oder /freiki Ihre Frage (Antwort nur für Sie). Durchsucht werden dieselben Wissensbereiche wie in der App. Nachrichten bleiben auf dem eigenen Server.
+
+## Was finde ich im Konto-Menü?
+
+Klick auf Avatar/Name unten links. Typische Einträge: Feedback & Wünsche; Passwort ändern; Sicherheit 2FA/Passkeys; Antwortsprache ändern; Enter-Verhalten; Dunkelmodus. Nur für bestimmte Rollen: Benutzerverwaltung, Prompts verwalten (Administratoren). Administratoren sehen zusätzlich Kennzahlen und ein Dashboard – das ist kein Endnutzer-Werkzeug.
+
+## Wie sende ich Feedback oder einen Wunsch?
+
+Im Konto-Menü „Feedback & Wünsche“: Fehler, Idee oder Wunsch direkt aus der App senden. Support außerdem über den Hilfe-Button „?“ und bei Login-, Rechte- oder Technikproblemen über die IT-Administration.
+
+## Welche Rollen gibt es?
+
+Standard: Chat und freigegebene Werkzeuge / Wissensbereiche / Archiv. Manager: wie Standard, plus Dokumente in freigegebene Wissensbereiche laden und Formular-Vorlagen pflegen. BGT (Berufsgeheimnisträger): wie Standard, plus Pflicht-2FA; sensible Stichworte werden kategorisiert protokolliert (ohne Inhalt). Admin: Vollzugriff auf Benutzer, Bereiche, Branding, Prompts, alle Werkzeuge.
+
+## Werden meine Eingaben gespeichert oder zum Training verwendet?
+
+Nein. Das Modell lernt nicht aus Ihren Eingaben. Es gibt keine Rückkopplung an den Modellhersteller. Der sichtbare Chatverlauf liegt nur im Browser dieses Geräts, nicht als vollständige Kopie auf dem Server.
+
+## Prüft FreiKI sensible Inhalte?
+
+Eingaben in Chat und Excel-Chat werden auf Stichworte geprüft (u. a. Diagnosen, Medikamente, psychische Erkrankungen, Sucht, Behinderung/Pflege). Bei einem Treffer wird nicht der Inhalt gespeichert, sondern nur Zeitpunkt, Benutzername, Werkzeug und Kategorie. Zweck ist die Rechenschaft nach DSGVO, nicht Leistungsbewertung. Für BGT ist ein Treffer im Rahmen der fachlichen Aufgabe zulässig.
+
+## Was bleibt lokal, was geht nach außen?
+
+Chat, Wissen, Archiv, OCR, Vorlesen, Transkription und Formulare: eigene Infrastruktur (produktive Instanz). Web-Recherche: Internetsuche, Anfragetext verlässt das Haus. Piktogramme: Abfrage der ARASAAC-Bibliothek, Anzeige über FreiKI. Bilder generieren: je nach Instanz eigener oder externer Bilddienst. Diagramm in draw.io: nur nach Ihrer Bestätigung an diagrams.net.
+
+## Eine Antwort ist falsch – was tun?
+
+FreiKI kann Fehler machen oder Angaben erfinden. Prüfen Sie Zahlen, Rechtsfragen, Medikation und medizinische Fakten immer selbst. Wichtige Aussagen immer gegen verlässliche Quellen prüfen.
+
+## Wo bekomme ich Hilfe?
+
+In der App: Hilfe-Button „?“ und Feedback & Wünsche. IT-Administration: Login, Rechte, technische Störungen. Team-Chat: falls eingerichtet, für den Austausch im Team.
