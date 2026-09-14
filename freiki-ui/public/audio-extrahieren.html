@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audio extrahieren</title>
+  <link rel="icon" type="image/png" href="/app-icon-192.png">
+  <style>
+    @font-face {
+      font-family: 'Hanken Grotesk';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+      src: url('/fonts/hanken-grotesk-latin-ext.woff2') format('woff2');
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'Hanken Grotesk';
+      font-style: normal;
+      font-weight: 400 800;
+      font-display: swap;
+      src: url('/fonts/hanken-grotesk-latin.woff2') format('woff2');
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Hanken Grotesk', sans-serif;
+      background: #f1f5f9;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(30,58,138,0.10);
+      padding: 40px;
+      max-width: 520px;
+      width: 100%;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .header img { width: 48px; height: 48px; border-radius: 10px; }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1E3A8A;
+    }
+
+    .header p {
+      font-size: 13px;
+      color: #6b7280;
+      margin-top: 2px;
+    }
+
+    .drop-zone {
+      border: 2px dashed #bfdbfe;
+      border-radius: 12px;
+      padding: 36px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: #2B9CD8;
+      background: #f0f9ff;
+    }
+
+    .drop-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .drop-icon { font-size: 36px; margin-bottom: 10px; }
+
+    .drop-text {
+      font-size: 14px;
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .drop-sub {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+
+    .file-selected {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: #f0f9ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #1E3A8A;
+    }
+
+    .file-selected.visible { display: flex; }
+
+    .hint {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #1E3A8A, #2B9CD8);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.2s;
+    }
+
+    button[type="submit"]:disabled { opacity: 0.5; cursor: not-allowed; }
+    button[type="submit"]:hover:not(:disabled) { opacity: 0.9; }
+
+    .status {
+      display: none;
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .status.success {
+      display: block;
+      background: #f0fdf4;
+      border: 1px solid #86efac;
+      color: #166534;
+    }
+
+    .status.error {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+    }
+
+    .back-link {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #1e3a8a, #2B9CD8);
+      color: #fff;
+      border: none;
+      border-radius: 24px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 4px 16px rgba(30,58,138,0.35);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .back-link:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(30,58,138,0.45);
+      color: #fff;
+    }
+    .embedded .back-link { display: none !important; }
+
+    .spinner {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .action-btn {
+      display: inline-block;
+      margin-top: 12px;
+      margin-right: 8px;
+      padding: 9px 16px;
+      background: linear-gradient(135deg, #1E3A8A, #2B9CD8);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.2s;
+    }
+    .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .action-btn:hover:not(:disabled) { opacity: 0.9; }
+  </style>
+</head>
+<body>
+<script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
+
+<div class="card">
+  <div class="header">
+    <img src="/icons/app-mark.svg" alt="">
+    <div>
+      <h1>Audio extrahieren</h1>
+      <p>Video-/Audiodatei hochladen → Tonspur als MP3 herunterladen</p>
+    </div>
+  </div>
+
+  <form id="extract-form">
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="video-file" name="video" accept=".mp4,.mov,.webm,.mkv,.m4a,.mp3,.wav,.ogg,.aac">
+      <div class="drop-icon">🎵</div>
+      <div class="drop-text">Datei hier ablegen oder klicken</div>
+      <div class="drop-sub">MP4, MOV, WEBM, MKV, M4A, MP3, WAV · max. 1 GB</div>
+    </div>
+
+    <div class="file-selected" id="file-selected">
+      🎬 <span id="file-name"></span>
+    </div>
+
+    <div class="hint">Reines Werkzeug ohne KI: Die Tonspur wird per ffmpeg extrahiert und als MP3 direkt zum Download angeboten.</div>
+
+    <button type="submit" id="submit-btn">Audio extrahieren</button>
+
+  </form>
+
+  <div class="status" id="status"></div>
+
+  <button class="back-link" onclick="if(window.parent && window.parent.closeToolPanel){window.parent.closeToolPanel();}else{window.top.location.href='/';}">← Zurück</button>
+</div>
+
+<script>
+  // Auth-Guard: Session-Cookie ist HttpOnly, daher entscheidet /api/me (Server-Rundruf)
+  // statt eines lokal gespeicherten Tokens - anders als whisper.html brauchen wir hier
+  // keine hinterlegte E-Mail-Adresse, nur die Anmeldung selbst.
+  (async function() {
+    try {
+      const r = await fetch('/api/me', { cache: 'no-store' });
+      if (!r.ok) throw new Error('not logged in');
+    } catch (e) {
+      if (window.top !== window && window.parent.closeToolPanel) { window.parent.closeToolPanel(); } else { window.location.href = '/'; }
+    }
+  })();
+
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('video-file');
+  const fileSelected = document.getElementById('file-selected');
+  const fileName = document.getElementById('file-name');
+  const form = document.getElementById('extract-form');
+  const submitBtn = document.getElementById('submit-btn');
+  const status = document.getElementById('status');
+
+  fileInput.addEventListener('change', () => {
+    if (fileInput.files[0]) showFile(fileInput.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) { fileInput.files = e.dataTransfer.files; showFile(f); }
+  });
+
+  function showFile(f) {
+    const mb = (f.size / 1024 / 1024).toFixed(1);
+    fileName.textContent = `${f.name} (${mb} MB)`;
+    fileSelected.classList.add('visible');
+  }
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const file = fileInput.files[0];
+    if (!file) { showStatus('error', 'Bitte eine Datei auswählen.'); return; }
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner"></span>Wird verarbeitet…';
+    status.className = 'status';
+
+    const formData = new FormData();
+    formData.append('video', file);
+
+    try {
+      const res = await fetch('/api/extract-audio', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const contentType = res.headers.get('Content-Type') || '';
+      if (!res.ok || contentType.includes('application/json')) {
+        const data = await res.json().catch(() => ({}));
+        showStatus('error', data.error || 'Unbekannter Fehler');
+      } else {
+        const blob = await res.blob();
+        const cd = res.headers.get('Content-Disposition') || '';
+        const match = cd.match(/filename="?([^"]+)"?/);
+        const downloadName = match ? match[1] : file.name.replace(/\.[^.]+$/, '') + '.mp3';
+
+        showResult(blob, downloadName);
+        form.reset();
+        fileSelected.classList.remove('visible');
+      }
+    } catch (err) {
+      showStatus('error', 'Verbindungsfehler: ' + err.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Audio extrahieren';
+    }
+  });
+
+  // Bewusst kein Auto-Download: die extrahierte MP3 liegt hier bereits als Blob im
+  // Speicher, "An Transkription senden" schickt genau dieses Blob per FormData an
+  // /api/transcribe weiter - kein Umweg über Download + erneuten Upload nötig.
+  function showResult(blob, filename) {
+    status.className = 'status success';
+    status.innerHTML = `✅ Fertig! „${escapeHtml(filename)}" ist bereit.<br>` +
+      `<button type="button" id="download-btn" class="action-btn">⬇️ Herunterladen</button>` +
+      `<button type="button" id="transcribe-btn" class="action-btn">🎙️ An Transkription senden</button>`;
+
+    document.getElementById('download-btn').onclick = () => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    };
+
+    document.getElementById('transcribe-btn').onclick = async () => {
+      const btn = document.getElementById('transcribe-btn');
+      btn.disabled = true;
+      btn.textContent = 'Wird gesendet…';
+      try {
+        const fd = new FormData();
+        fd.append('audio', blob, filename);
+        const r = await fetch('/api/transcribe', { method: 'POST', body: fd });
+        const data = await r.json().catch(() => ({}));
+        if (r.ok && data.ok) {
+          showStatus('success', '✅ An Transkription gesendet. Das Transkript wird per E-Mail an Ihre hinterlegte Adresse gesendet.');
+        } else {
+          showStatus('error', data.error || 'Unbekannter Fehler');
+        }
+      } catch (err) {
+        showStatus('error', 'Verbindungsfehler: ' + err.message);
+      }
+    };
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+
+  function showStatus(type, msg) {
+    status.className = `status ${type}`;
+    status.style.whiteSpace = 'pre-line';
+    status.textContent = msg;
+  }
+</script>
+
+</body>
+</html>
