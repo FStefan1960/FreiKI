@@ -221,5 +221,7 @@
   "chat.search_all_areas_retry": "Also search other areas (slower)",
   "lockout.title": "Too many login attempts",
   "lockout.message": "For security reasons, login is temporarily locked. You can try again in:",
-  "lockout.ready": "You can log in again now."
+  "lockout.ready": "You can log in again now.",
+  "input.use_knowledge": "Use company knowledge",
+  "input.use_knowledge_title": "Includes the knowledge areas released for you in answers, where relevant"
 }

@@ -221,5 +221,7 @@
   "chat.search_all_areas_retry": "Buscar también en otras áreas (más lento)",
   "lockout.title": "Demasiados intentos de inicio de sesión",
   "lockout.message": "Por motivos de seguridad, el inicio de sesión está bloqueado temporalmente. Podrá volver a intentarlo en:",
-  "lockout.ready": "Ya puede volver a iniciar sesión."
+  "lockout.ready": "Ya puede volver a iniciar sesión.",
+  "input.use_knowledge": "Usar el conocimiento de la empresa",
+  "input.use_knowledge_title": "Incluye en las respuestas, cuando sea relevante, las áreas de conocimiento habilitadas para ti"
 }

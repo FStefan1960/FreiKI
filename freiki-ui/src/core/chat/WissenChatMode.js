@@ -167,6 +167,26 @@ function sourcesFromCitations(answerText, chunks) {
   return sources;
 }
 
+/** "**Quellen:** …"-Zeile (Markdown/HTML) aus den zitierten Quellen; '' wenn keine. */
+function formatSourcesLine(sources) {
+  if (!sources.length) return '';
+  const multiAreaSources = new Set(sources.map(s => s.area).filter(Boolean)).size > 1;
+  const label = sources.length > 1 ? 'Quellen' : 'Quelle';
+  const urlCount = sources.filter((x) => x.url).length;
+  let linkIdx = 0;
+  const parts = sources.map((s) => {
+    const areaBit = multiAreaSources && s.area ? `${s.area}: ` : '';
+    if (s.url) {
+      linkIdx++;
+      const labelLink = urlCount > 1 ? `Original ${linkIdx}` : 'Original';
+      const nameBit = s.name ? ` (${s.name})` : '';
+      return `${areaBit}<a href="${s.url}" target="_blank" rel="noopener">${labelLink}</a>${nameBit}`;
+    }
+    return `${areaBit}${s.name}`;
+  });
+  return `\n\n**${label}:** ${parts.join(', ')}`;
+}
+
 async function handleWissenMode(res, { wissenKey, userMessage, history, mode, allowedAreaKeys, userLanguage, searchAllAreas }) {
   // "Hilfe" bleibt immer auf den eigenen Bereich begrenzt, unabhängig vom Client-Flag - eine
   // App-Hilfe-Frage soll klar "nicht in den Unterlagen" sagen statt fachfremde Treffer aus
@@ -244,22 +264,9 @@ async function handleWissenMode(res, { wissenKey, userMessage, history, mode, al
     finished = true;
     // Nur zitierte Auszüge [n] – keine Mitläufer aus dem Top-k-Retrieval.
     const sources = sourcesFromCitations(answerText, chunks);
-    const multiAreaSources = new Set(sources.map(s => s.area).filter(Boolean)).size > 1;
-    if (sources.length) {
-      const label = sources.length > 1 ? 'Quellen' : 'Quelle';
-      const urlCount = sources.filter((x) => x.url).length;
-      let linkIdx = 0;
-      const parts = sources.map((s) => {
-        const areaBit = multiAreaSources && s.area ? `${s.area}: ` : '';
-        if (s.url) {
-          linkIdx++;
-          const labelLink = urlCount > 1 ? `Original ${linkIdx}` : 'Original';
-          const nameBit = s.name ? ` (${s.name})` : '';
-          return `${areaBit}<a href="${s.url}" target="_blank" rel="noopener">${labelLink}</a>${nameBit}`;
-        }
-        return `${areaBit}${s.name}`;
-      });
-      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: `\n\n**${label}:** ${parts.join(', ')}` } }] })}\n\n`);
+    const sourcesLine = formatSourcesLine(sources);
+    if (sourcesLine) {
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: sourcesLine } }] })}\n\n`);
     }
     res.write('data: [DONE]\n\n');
     res.end();
@@ -282,4 +289,4 @@ async function handleWissenMode(res, { wissenKey, userMessage, history, mode, al
   reader.on('end', () => { finishWissen(); });
 }
 
-module.exports = { handleWissenMode };
+module.exports = { handleWissenMode, sourcesFromCitations, formatSourcesLine, translateForRetrieval };

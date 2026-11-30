@@ -55,6 +55,8 @@ async function sendMessage(forceSearchAllAreas = false) {
     formData.append('history', JSON.stringify(State.chatHistory.slice(-4)));
     const usedSearchAllAreas = !!forceSearchAllAreas;
     if (usedSearchAllAreas) formData.append('searchAllAreas', '1');
+    const inStandardChat = !State.currentMode || State.currentMode === '0chat';
+    if (inStandardChat && useKnowledgeEnabled()) formData.append('useKnowledge', '1');
     if (isMulti) {
       State.selectedFiles.forEach(f => formData.append('files', f));
       formData.append('multidoc_task', State.multidocTaskChoice);

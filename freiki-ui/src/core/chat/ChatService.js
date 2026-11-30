@@ -18,6 +18,8 @@ const { handleDirectMode } = require('./DirectChatMode');
 
 async function handleChat(req, res) {
   const { message, history, multidoc_task, searchAllAreas } = req.body;
+  // Schalter "Unternehmenswissen nutzen" im Standard-Chat; fehlt das Feld (alte/andere Clients), bleibt er aus.
+  const wantsKnowledge = req.body.useKnowledge === '1' || req.body.useKnowledge === 'true';
   // Ohne bewusst gewähltes Werkzeug ist der Nutzer im Standard-Chat (0chat). Ein leerer Modus oder
   // die Zeichenkette 'null'/'undefined' (FormData stringifiziert null) würde sonst als eigenes
   // "Werkzeug" 'null' in der Nutzungsstatistik landen und ohne Modus-Prompt antworten.
@@ -90,7 +92,8 @@ async function handleChat(req, res) {
     // haben kann; gleiche Logik wie /api/modes und answerBotChat.
     let allowedAreaKeys = null;
     let liveRow = null;
-    const needsLiveAreas = isWissen && req.session?.uid && req.session.role !== 'admin';
+    const useKnowledge = wantsKnowledge && mode === '0chat' && !fileContent && !file && !files.length;
+    const needsLiveAreas = (isWissen || useKnowledge) && req.session?.uid && req.session.role !== 'admin';
     if (needsLiveAreas) {
       try {
         liveRow = await users.findLiveAreasById(req.session.uid);
@@ -194,7 +197,7 @@ Sei so konkret wie möglich – keine allgemeinen Aussagen.`
     } else if (isWissen) {
       await handleWissenMode(res, { wissenKey, userMessage, history, mode, allowedAreaKeys, userLanguage, searchAllAreas: searchAllAreas === '1' || searchAllAreas === true });
     } else {
-      await handleDirectMode(res, { userMessage, history, mode, isMulti, now, hasFileContent: !!fileContent, userLanguage });
+      await handleDirectMode(res, { userMessage, history, mode, isMulti, now, hasFileContent: !!fileContent, userLanguage, knowledge: useKnowledge ? { allowedAreaKeys } : null });
     }
   } catch (e) {
     console.error('Chat error:', e?.stack || e?.message || e);
