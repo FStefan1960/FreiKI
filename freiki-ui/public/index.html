@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
   <title>{{APP_NAME}} – {{APP_TAGLINE}}</title>
   <script>(function(){try{var t=localStorage.getItem('fk_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
-  <link rel="stylesheet" href="/style.css?v=37">
+  <link rel="stylesheet" href="/style.css?v=38">
   <link rel="stylesheet" href="/brand.css">
   <script src="/marked.min.js"></script>
   <script src="/purify.min.js"></script>
@@ -351,6 +351,10 @@
           <span id="file-name" data-i18n="input.file_default_name">Datei</span>
           <span class="file-remove" onclick="removeFile()" role="button" tabindex="0" aria-label="Ausgewählte Datei entfernen" onkeydown="if(event.key==='Enter'||event.key===' ')removeFile()">✕</span>
         </div>
+        <label class="knowledge-toggle" id="knowledge-toggle" style="display:none;" title="Bezieht die für Sie freigegebenen Wissensbereiche in die Antworten ein, wenn sie passen" data-i18n-title="input.use_knowledge_title">
+          <input type="checkbox" id="knowledge-cb" checked>
+          <span data-i18n="input.use_knowledge">Unternehmenswissen nutzen</span>
+        </label>
         <div class="input-box" id="input-box">
           <button class="icon-btn" onclick="document.getElementById('file-input').click()" title="Datei hochladen" data-i18n-title="input.upload_title" aria-label="Datei anhängen" type="button"><svg id="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="m 15,3 v 4 a 1,1 0 0 0 1,1 h 4"></path><path d="m 18.955592,18.981065 h -8.80949 A 2.5169972,2.507907 0 0 1 7.6291051,16.473157 V 3.9336223 A 2.5169972,2.507907 0 0 1 10.146102,1.4257152 h 5.033995 l 6.292493,6.2697676 v 8.7776742 a 2.5169972,2.507907 0 0 1 -2.516998,2.507908" style="stroke-width:1.99992"></path><path d="m 17.755026,19.103244 0.101695,1.266569 c 0.11442,1.42506 -1.131489,2.588603 -2.527252,2.588603 H 6.4840896 c -1.3957624,0 -2.5272515,-1.158957 -2.5272516,-2.588603 V 7.4267971 C 3.9568381,5.997151 5.0883271,4.838194 6.4840896,4.838194 h 1.0018278" style="stroke-width:2.03598"></path><path d="M 13.186441,11.334202 V 22.564105" style="stroke-width:2.0738"></path><path d="m 10.686441,12.118644 2.5,-2.4999999 2.5,2.4999999" style="stroke-width:1.59201"></path></svg></button>
           <button class="icon-btn" onclick="pasteFromClipboard()" title="Einfügen" data-i18n-title="input.paste_title" aria-label="Aus Zwischenablage einfügen" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v3"></path><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"></path><rect x="13" y="13" width="8" height="8" rx="1"></rect></svg></button>
@@ -595,7 +599,7 @@
 <script src="/js/modes.js?v=7"></script>
 <script src="/js/auth.js?v=3"></script>
 <script src="/js/ui-chrome.js?v=5"></script>
-<script src="/js/chat-session.js?v=10"></script>
+<script src="/js/chat-session.js?v=11"></script>
 <script src="/js/chat-input.js?v=2"></script>
 <script src="/js/paperless.js?v=1"></script>
 <script src="/js/dictation.js?v=1"></script>
@@ -603,7 +607,7 @@
 <script src="/js/message-render.js?v=4"></script>
 <script src="/js/message-actions.js?v=6"></script>
 <script src="/js/symbols-wizard.js?v=1"></script>
-<script src="/js/chat-send.js?v=13"></script>
+<script src="/js/chat-send.js?v=14"></script>
 <script src="/js/hilfe-bubble.js?v=1"></script>
 <script src="/js/account-self-service.js?v=1"></script>
 <script src="/js/admin-stats.js?v=5"></script>

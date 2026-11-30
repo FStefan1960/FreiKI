@@ -1440,6 +1440,17 @@ html[data-theme="dark"] .messages {
   border-top: 1px solid var(--fk-border);
 }
 
+.knowledge-toggle {
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px 4px;
+  font-size: var(--fk-fs-caption);
+  color: var(--fk-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.knowledge-toggle input { cursor: pointer; }
+
 .file-preview {
   display: none;
   align-items: center;

@@ -4,6 +4,7 @@ const prompts = require('./PromptService');
 const { THINKING_KWARGS } = require('./ThinkingConfig');
 const { withLanguageMessage } = require('./LanguageInstruction');
 const { parseHistory } = require('./ChatHistory');
+const { retrieveForChat, knowledgePromptBlock, knowledgeSourcesLine } = require('./ChatKnowledge');
 
 // Übersetzt einen vLLM-Fehlerstatus in eine für Nutzende verständliche Meldung. Vorher hieß
 // jeder Status ab 400 pauschal "Anfrage zu lang" - Auth-, Modell-, Überlast- und Serverfehler
@@ -30,7 +31,8 @@ function vllmErrorMessage(status, errText, totalChars) {
   return 'Die Anfrage wurde vom KI-Dienst abgelehnt. Bitte erneut versuchen oder den Text anpassen.';
 }
 
-async function handleDirectMode(res, { userMessage, history, mode, isMulti, now, hasFileContent, userLanguage }) {
+// knowledge: { allowedAreaKeys } oder null - nur vom Standard-Chat (0chat) gesetzt, siehe ChatService.
+async function handleDirectMode(res, { userMessage, history, mode, isMulti, now, hasFileContent, userLanguage, knowledge = null }) {
   const TRANSLATE_CHUNK_SIZE = 14000;
   const isTranslateMode = mode === '3translate';
 
@@ -44,8 +46,19 @@ async function handleDirectMode(res, { userMessage, history, mode, isMulti, now,
     }
   }
 
+  let knowledgeChunks = [];
+  if (knowledge && !hasFileContent) {
+    knowledgeChunks = await retrieveForChat({
+      question: userMessage,
+      history: parseHistory(history).slice(-6),
+      allowedAreaKeys: knowledge.allowedAreaKeys,
+      userLanguage,
+    });
+    if (knowledgeChunks.length) console.log(`Chat-Wissen: ${knowledgeChunks.length} Auszüge`);
+  }
+
   const basePrompt = prompts.basePromptText + (prompts.systemPrompts[mode] || prompts.systemPrompts[prompts.modesConfig[0]?.key] || '');
-  const systemPrompt = `${basePrompt}\n\nSystemzeit: ${now}. Diese Angabe ist verbindlich korrekt. Kommentiere sie niemals, zweifle nie daran. /no_think`;
+  const systemPrompt = `${basePrompt}${knowledgePromptBlock(knowledgeChunks)}\n\nSystemzeit: ${now}. Diese Angabe ist verbindlich korrekt. Kommentiere sie niemals, zweifle nie daran. /no_think`;
   const chatHistory = parseHistory(history).slice(-4);
 
   const vllmLimit = isMulti ? config.MAX_VLLM_CHARS_MULTI : config.MAX_VLLM_CHARS;
@@ -122,7 +135,38 @@ async function handleDirectMode(res, { userMessage, history, mode, isMulti, now,
       } catch (_) { /* Response evtl. schon geschlossen */ }
     }
   });
-  vllmResponse.body.pipe(res);
+  if (!knowledgeChunks.length) {
+    vllmResponse.body.pipe(res);
+    return;
+  }
+  // Mit Wissensauszügen: Stream durchreichen, Antworttext sammeln und am Ende die zitierten
+  // Quellen anhängen (wie im Wissen-Modus).
+  let buf = '';
+  let answerText = '';
+  let finished = false;
+  const finish = () => {
+    if (finished || res.writableEnded) return;
+    finished = true;
+    const line = knowledgeSourcesLine(answerText, knowledgeChunks);
+    if (line) res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: line } }] })}\n\n`);
+    res.write('data: [DONE]\n\n');
+    res.end();
+  };
+  vllmResponse.body.on('data', (chunk) => {
+    buf += chunk.toString();
+    const lines = buf.split('\n'); buf = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const raw = line.slice(5).trim();
+      if (raw === '[DONE]') { finish(); return; }
+      try {
+        const delta = JSON.parse(raw)?.choices?.[0]?.delta?.content;
+        if (typeof delta === 'string') answerText += delta;
+      } catch (_) { /* Keepalive / unvollständiges JSON */ }
+      res.write(line + '\n\n');
+    }
+  });
+  vllmResponse.body.on('end', finish);
 }
 
 async function handleLongTranslate(res, { userMessage, mode, now, userLanguage }) {
