@@ -3,7 +3,7 @@
 // null = alle - gleiche Semantik wie /api/modes und handleWissenMode). Ohne Treffer bleibt der
 // Chat unverändert. Ein Fehler oder Zeitüberschreitung der Suche darf den Chat nie blockieren.
 const kb = require('../knowledge/KBService');
-const { sourcesFromCitations, formatSourcesLine, translateForRetrieval } = require('./WissenChatMode');
+const { sourcesFromCitations, formatSourcesLine, translateForRetrieval, resolveDateHints } = require('./WissenChatMode');
 
 // Deutlich strenger als die Bereichssuche (0.45 bzw. 0.35): im allgemeinen Chat ist ein Treffer
 // nur dann gewollt, wenn er wirklich passt. Gemessen am KorKI-Bestand (2026-11-30): echte
@@ -44,9 +44,15 @@ async function retrieveForChat({ question, history, allowedAreaKeys, userLanguag
   }
   activeSearches++;
   try {
+    let dateHints = [];
     return await withTimeout((async () => {
       const retrievalQuestion = await translateForRetrieval(q, userLanguage);
-      const query = buildQuery(retrievalQuestion, history);
+      // "heute"/"morgen"/"1. August" als ISO-Datum anhängen (Speisepläne o. Ä. liegen als
+      // "2026-12-01" im Wissen) - wie im Wissen-Modus, sonst findet die Suche sie nicht.
+      const todayISO = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
+      dateHints = resolveDateHints(retrievalQuestion, todayISO);
+      const base = buildQuery(retrievalQuestion, history);
+      const query = dateHints.length ? `${base} ${dateHints.join(' ')}` : base;
       const chunks = await kb.retrieveWissenChunksMulti(allowedAreaKeys, query, {
         limit: CHAT_KNOWLEDGE_LIMIT,
         maxDistance: CHAT_KNOWLEDGE_MAX_DISTANCE,
@@ -55,7 +61,9 @@ async function retrieveForChat({ question, history, allowedAreaKeys, userLanguag
       // Zusätzlich auf die zurückgegebene Distanz filtern: der Keyword-Pfad der Suche lässt
       // jedes Inhaltswort der Frage bis Rohdistanz 0.65 durch (z. B. "Gedicht", "Herbst"),
       // was für den allgemeinen Chat nur Rauschen wäre.
-      return chunks.filter((c) => c.distance <= CHAT_KNOWLEDGE_MAX_DISTANCE);
+      // Chunks, die ein genanntes Datum wörtlich enthalten, sind exakte Treffer und bleiben.
+      return chunks.filter((c) => c.distance <= CHAT_KNOWLEDGE_MAX_DISTANCE ||
+        dateHints.some((d) => String(c.pageContent).includes(d)));
     })(), SEARCH_TIMEOUT_MS);
   } catch (e) {
     console.warn('Chat-Wissen fehlgeschlagen:', e.message);

@@ -289,4 +289,4 @@ async function handleWissenMode(res, { wissenKey, userMessage, history, mode, al
   reader.on('end', () => { finishWissen(); });
 }
 
-module.exports = { handleWissenMode, sourcesFromCitations, formatSourcesLine, translateForRetrieval };
+module.exports = { handleWissenMode, sourcesFromCitations, formatSourcesLine, translateForRetrieval, resolveDateHints };
