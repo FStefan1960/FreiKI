@@ -8,13 +8,16 @@ const READY_TAG = 'ready-for-rag';
 // Technische Tags, die in der Anzeige nur stören
 const HIDDEN_TAGS = new Set([READY_TAG, 'ki-synced', 'not-yet-tagged']);
 
-// Paperless-Tags, die zu einem Bereich gehören: der Klarname des Bereichs ("br") und je
-// konfiguriertem Präfix eine Präfix-Form ("bereich-br"). Standard-Präfix ist "bereich-"; weitere
-// instanzspezifische Präfixe (z.B. "oh-") stehen in PAPERLESS_AREA_TAG_PREFIXES (Komma-Liste).
-function areaTagIds(tags, areaKey, prefixes = ['bereich-']) {
+// Paperless-Tags, die zu GENAU diesem Bereich gehören: der Klarname ("br"), die Präfix-Form
+// ("bereich-br") und, wenn der Bereich in areas.json einer Gruppe angehört (Feld "group"),
+// "<gruppe>-<bereich>" ("oh-aws"). Ein Eltern-Bereich zeigt bewusst nur seine eigenen
+// (allgemeinen) Dokumente, die Dokumente der Unterbereiche gehören nur zum Unterbereich.
+function areaTagIds(tags, areaKey, group = null) {
   const key = String(areaKey || '').toLowerCase().trim();
   if (!key) return [];
-  const names = new Set([key, ...(prefixes || []).map(p => `${String(p).toLowerCase().trim()}${key}`)]);
+  const g = String(group || '').toLowerCase().trim();
+  const names = new Set([key, `bereich-${key}`]);
+  if (g) names.add(`${g}-${key}`);
   return (tags || []).filter(t => names.has(String(t.name || '').toLowerCase().trim())).map(t => t.id);
 }
 

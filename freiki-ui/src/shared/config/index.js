@@ -85,8 +85,6 @@ const config = {
   APP_URL: process.env.APP_URL || 'http://localhost:3000',
 
   PAPERLESS_INTERNAL_URL: process.env.PAPERLESS_INTERNAL_URL || 'http://paperless:8000',
-  // Zusätzliche Tag-Präfixe, mit denen Paperless-Tags einem Wissensbereich zugeordnet werden (Komma-Liste)
-  PAPERLESS_AREA_TAG_PREFIXES: (process.env.PAPERLESS_AREA_TAG_PREFIXES || 'bereich-').split(',').map(s => s.trim()).filter(Boolean),
   PAPERLESS_TOKEN: process.env.PAPERLESS_TOKEN || '',
 
   // ── Admin-Quicklinks (Nutzungsstatistik-Seite, siehe /api/admin/service-links) ──

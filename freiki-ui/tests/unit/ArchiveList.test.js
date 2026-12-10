@@ -12,9 +12,11 @@ describe('ArchiveList.areaTagIds', () => {
     assert.deepStrictEqual(areaTagIds(tags, 'br'), [1]);
     assert.deepStrictEqual(areaTagIds(tags, 'hlw'), [3]);
     assert.deepStrictEqual(areaTagIds(tags, 'hausordnung'), [6]);
-    // "oh-" gilt nur, wenn es als Präfix konfiguriert ist
+    // "<gruppe>-<bereich>" gilt nur für Bereiche, die in areas.json einer Gruppe angehören
     assert.deepStrictEqual(areaTagIds(tags, 'aws'), []);
-    assert.deepStrictEqual(areaTagIds(tags, 'aws', ['bereich-', 'oh-']), [4]);
+    assert.deepStrictEqual(areaTagIds(tags, 'aws', 'oh'), [4]);
+    // Der Eltern-Bereich bekommt nicht die Dokumente seiner Unterbereiche
+    assert.deepStrictEqual(areaTagIds(tags, 'oh'), []);
     assert.deepStrictEqual(areaTagIds(tags, 'xyz'), []);
     assert.deepStrictEqual(areaTagIds(tags, ''), []);
     assert.deepStrictEqual(areaTagIds(null, 'br'), []);

@@ -72,7 +72,7 @@ async function listDocumentsByArea(areaKey) {
     return out;
   };
   const tags = await getAll('/api/tags/');
-  const ids = areaTagIds(tags, areaKey, config.PAPERLESS_AREA_TAG_PREFIXES);
+  const ids = areaTagIds(tags, areaKey, require('../knowledge/KBAreaRepository').getGroup(areaKey));
   const [corr, types] = await Promise.all([getAll('/api/correspondents/'), getAll('/api/document_types/')]);
   const docs = ids.length ? await getAll(`/api/documents/?tags__id__in=${ids.join(',')}&ordering=-added`) : [];
   return {
