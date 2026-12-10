@@ -18,8 +18,6 @@ const { handleDirectMode } = require('./DirectChatMode');
 
 async function handleChat(req, res) {
   const { message, history, multidoc_task, searchAllAreas } = req.body;
-  // Schalter "Unternehmenswissen nutzen" im Standard-Chat; fehlt das Feld (alte/andere Clients), bleibt er aus.
-  const wantsKnowledge = req.body.useKnowledge === '1' || req.body.useKnowledge === 'true';
   // Ohne bewusst gewähltes Werkzeug ist der Nutzer im Standard-Chat (0chat). Ein leerer Modus oder
   // die Zeichenkette 'null'/'undefined' (FormData stringifiziert null) würde sonst als eigenes
   // "Werkzeug" 'null' in der Nutzungsstatistik landen und ohne Modus-Prompt antworten.
@@ -86,14 +84,15 @@ async function handleChat(req, res) {
     const isQrGen      = modeConf?.qrgen || false;
     const wissenKey    = mode.startsWith('w_') ? mode.slice(2) : mode;
     const isWissen     = modeConf?.workspace === 'wissen';
+    // "Unternehmenswissen": strikter Wissen-Chat über alle für den Nutzer freigegebenen Bereiche.
+    const isWissenAll  = !!modeConf?.wissenAll;
 
     // Bereiche, auf die der Nutzer laut use_areas Zugriff hat (null = uneingeschränkt/admin).
     // Live aus der DB gelesen (nicht aus dem JWT), da use_areas sich seit dem Login geändert
     // haben kann; gleiche Logik wie /api/modes und answerBotChat.
     let allowedAreaKeys = null;
     let liveRow = null;
-    const useKnowledge = wantsKnowledge && mode === '0chat' && !fileContent && !file && !files.length;
-    const needsLiveAreas = (isWissen || useKnowledge) && req.session?.uid && req.session.role !== 'admin';
+    const needsLiveAreas = (isWissen || isWissenAll) && req.session?.uid && req.session.role !== 'admin';
     if (needsLiveAreas) {
       try {
         liveRow = await users.findLiveAreasById(req.session.uid);
@@ -194,10 +193,12 @@ Sei so konkret wie möglich – keine allgemeinen Aussagen.`
       await handleMusicGenMode(res, message);
     } else if (isQrGen) {
       await handleQrGenMode(res, message);
+    } else if (isWissenAll) {
+      await handleWissenMode(res, { wissenKey: null, userMessage, history, mode, allowedAreaKeys, userLanguage, searchAllAreas: true });
     } else if (isWissen) {
       await handleWissenMode(res, { wissenKey, userMessage, history, mode, allowedAreaKeys, userLanguage, searchAllAreas: searchAllAreas === '1' || searchAllAreas === true });
     } else {
-      await handleDirectMode(res, { userMessage, history, mode, isMulti, now, hasFileContent: !!fileContent, userLanguage, knowledge: useKnowledge ? { allowedAreaKeys } : null });
+      await handleDirectMode(res, { userMessage, history, mode, isMulti, now, hasFileContent: !!fileContent, userLanguage });
     }
   } catch (e) {
     console.error('Chat error:', e?.stack || e?.message || e);

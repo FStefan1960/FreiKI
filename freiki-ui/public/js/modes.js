@@ -30,6 +30,7 @@ const ICON_MAP = {
   '📰': 'newspaper',
   '🎵': 'music',
   '🔬': 'med_suche',
+  '📖': 'book',
 };
 
 // Emoji, die als Text-Badge dargestellt werden (z. B. Flaggen)
@@ -222,19 +223,14 @@ async function loadModes() {
     cw.innerHTML = '';
     ck.innerHTML = '';
 
-    const werkzeuge = list.filter(m => !m.workspace);
+    const werkzeuge = list.filter(m => !m.workspace && !m.extra);
+    const extraModes = list.filter(m => !m.workspace && m.extra); // Chat-Modi, die im Tab Extras erscheinen
     const wissen    = list.filter(m =>  m.workspace);
 
     werkzeuge.forEach(m => cw.appendChild(makeModeBtn(m)));
     // Fest eingebaute Panel-Werkzeuge (bei allen Instanzen gleich)
     const builtinTools = [
-      { panel: '/scanner.html', icon: '📷', title: t('tools.scanner.title', 'QR/Barcode-Scanner'), desc: t('tools.scanner.desc', 'Code mit der Kamera scannen') },
-      { panel: '/formular-chat.html', icon: '📋', title: t('tools.form_chat.title', 'Formular-Chat'), desc: t('tools.form_chat.desc', 'Formular per Dialog ausfüllen & drucken') },
-      { panel: '/excel-chat.html', icon: '📊', title: t('tools.excel.title', 'Excel-Chat'), desc: t('tools.excel.desc', 'Excel-Datei hochladen und per Chat lesen oder bearbeiten') },
     ];
-    if (['admin', 'manager'].includes(State.currentRole)) {
-      builtinTools.push({ panel: '/admin-formulare.html', icon: '📋', title: t('tools.form_templates.title', 'Formular-Vorlagen'), desc: t('tools.form_templates.desc', 'Scans hochladen & Felder markieren') });
-    }
     // PPT-Vorlagen bewusst NICHT hier (Werkzeuge-Menü) - liegt im Admin-Panel
     // (admin-dashboard.html), damit es nicht wie ein reguläres Werkzeug für alle
     // Rollen im selben Menü auftaucht.
@@ -257,8 +253,24 @@ async function loadModes() {
       const ce = document.getElementById('mode-buttons-extras');
       const tabExtras = document.getElementById('tab-extras');
       if (ce) ce.innerHTML = '';
-      if (visibleExtras.length > 0 && ce && tabExtras) {
-        tabExtras.style.display = '';
+      if (ce && tabExtras) {
+        // Zuerst die aus den Tools hierher verschobenen Punkte: Bilder, Musik, QR-Code (Chat-Modi),
+        // dann QR/Barcode-Scanner und Excel-Chat (Panels), danach die Extras aus public/extras/*.json.
+        extraModes.forEach(m => ce.appendChild(makeModeBtn(m)));
+        [
+          { panel: '/scanner.html', icon: '📷', title: t('tools.scanner.title', 'QR/Barcode-Scanner'), desc: t('tools.scanner.desc', 'Code mit der Kamera scannen') },
+          { panel: '/excel-chat.html', icon: '📊', title: t('tools.excel.title', 'Excel-Chat'), desc: t('tools.excel.desc', 'Excel-Datei hochladen und per Chat lesen oder bearbeiten') },
+          { panel: '/formular-chat.html', icon: '📋', title: t('tools.form_chat.title', 'Formular-Chat'), desc: t('tools.form_chat.desc', 'Formular per Dialog ausfüllen & drucken') },
+          ...(['admin', 'manager'].includes(State.currentRole)
+            ? [{ panel: '/admin-formulare.html', icon: '📋', title: t('tools.form_templates.title', 'Formular-Vorlagen'), desc: t('tools.form_templates.desc', 'Scans hochladen & Felder markieren') }]
+            : []),
+        ].forEach(x => {
+          const b = document.createElement('button');
+          b.className = 'mode-btn';
+          b.onclick = () => openToolPanel(x.panel, { title: x.title, desc: x.desc, icon: x.icon }, b);
+          b.innerHTML = `<div class="mode-icon">${modeIconHTML(x.icon)}</div><div class="mode-nav-text"><div class="mode-nav-title">${x.title}</div><div class="mode-nav-sub">${x.desc}</div></div>`;
+          ce.appendChild(b);
+        });
         visibleExtras.forEach(t => {
           const b = document.createElement('button');
           b.className = 'mode-btn' + (t.external ? ' mode-btn-web' : '');
@@ -266,6 +278,7 @@ async function loadModes() {
           b.innerHTML = `<div class="mode-icon">${modeIconHTML(t.icon)}</div><div class="mode-nav-text"><div class="mode-nav-title">${t.title}</div><div class="mode-nav-sub">${t.desc || ''}</div></div>`;
           ce.appendChild(b);
         });
+        tabExtras.style.display = ce.children.length ? '' : 'none';
       }
     } catch (e) { /* Extras nicht verfügbar – kein Problem */ }
 

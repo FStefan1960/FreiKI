@@ -222,7 +222,5 @@
   "chat.search_all_areas_retry": "Cari juga di area lain (lebih lambat)",
   "lockout.title": "Terlalu banyak percobaan login",
   "lockout.message": "Demi keamanan, login untuk sementara dikunci. Coba lagi dalam:",
-  "lockout.ready": "Anda sekarang dapat login kembali.",
-  "input.use_knowledge": "Gunakan pengetahuan perusahaan",
-  "input.use_knowledge_title": "Menyertakan bidang pengetahuan yang dibuka untuk Anda dalam jawaban jika relevan"
+  "lockout.ready": "Anda sekarang dapat login kembali."
 }

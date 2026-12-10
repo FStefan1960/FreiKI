@@ -333,6 +333,21 @@ const WISSEN_CURRENT_AREA_BOOST = 0.08;
 // jede Wissen-Anfrage über alle (bei KorKI 29) Bereiche sequenziell auf einer einzigen gepoolten
 // Connection auf - führte am 2026-08-31 zu einem ~2min App-Ausfall, ausgelöst vom internen
 // w_hilfe-Health-Check.
+// Bereichsübergreifende Suchen (Fanout über alle Bereiche) laufen sequenziell auf einer Connection.
+// Seit "Unternehmenswissen" der Standardchat ist, dürfen davon höchstens 3 gleichzeitig laufen;
+// weitere warten kurz, statt den DB-Pool zu stauen (Ausfall 2026-08-31).
+const MAX_PARALLEL_ALL_AREA_SEARCHES = 3;
+let allAreaSearchesActive = 0;
+const allAreaSearchQueue = [];
+async function acquireAllAreaSlot() {
+  if (allAreaSearchesActive < MAX_PARALLEL_ALL_AREA_SEARCHES) { allAreaSearchesActive++; return; }
+  await new Promise((resolve) => allAreaSearchQueue.push(resolve)); // Platz wird direkt übergeben
+}
+function releaseAllAreaSlot() {
+  const next = allAreaSearchQueue.shift();
+  if (next) next(); else allAreaSearchesActive--;
+}
+
 async function retrieveWissenChunksMulti(allowedAreaKeys, queryText, { limit = 10, maxDistance = WISSEN_MAX_DISTANCE, preferredAreaKey = null, searchAllAreas = false } = {}) {
   if (!searchAllAreas && preferredAreaKey && kbAreas.getTable(preferredAreaKey)) {
     return retrieveWissenChunks(preferredAreaKey, queryText, limit, WISSEN_SINGLE_AREA_MAX_DISTANCE);
@@ -354,8 +369,10 @@ async function retrieveWissenChunksMulti(allowedAreaKeys, queryText, { limit = 1
   const fetchLimit = Math.min(30, Math.max(limit * 2, 15));
   const preferredKey = preferredAreaKey ? normArea(preferredAreaKey) : null;
 
-  const client = await pool.connect();
+  await acquireAllAreaSlot();
+  let client;
   try {
+    client = await pool.connect();
     let all = [];
     for (const [areaKey, table] of areaEntries) {
       const isPreferred = preferredKey && normArea(areaKey) === preferredKey;
@@ -367,7 +384,8 @@ async function retrieveWissenChunksMulti(allowedAreaKeys, queryText, { limit = 1
     }
     return mergeChunksByDistance(all, limit);
   } finally {
-    client.release();
+    if (client) client.release();
+    releaseAllAreaSlot();
   }
 }
 

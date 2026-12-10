@@ -69,6 +69,10 @@ function loadPrompts() {
         comic:      meta.comic      === 'true',
         musicgen:   meta.musicgen   === 'true',
         qrgen:      meta.qrgen      === 'true',
+        // wissen_alle: Chat über das gesamte, für den Nutzer freigegebene Wissen (Menü Tools, ohne
+        // workspace). extra: Menüpunkt erscheint im Tab "Extras" statt unter "Tools".
+        wissenAll:  meta.wissen_alle === 'true',
+        extra:      meta.extra      === 'true',
         examples:   meta.examples ? meta.examples.split('|').map(s => s.trim()).filter(Boolean) : [],
         // Menüreihenfolge: standardmäßig alphabetisch (Dateiname), per "order:" im Frontmatter
         // gezielt dazwischenschiebbar, ohne key/Bereichs-Zuordnung oder die Dateireihenfolge der

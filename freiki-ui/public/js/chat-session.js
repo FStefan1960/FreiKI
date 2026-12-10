@@ -21,7 +21,6 @@ function applyModeChrome(key) {
   if (isMulti) { fi.setAttribute('multiple', ''); } else { fi.removeAttribute('multiple'); }
   setUploadIcon(isMulti);
   removeFile();
-  updateKnowledgeToggle();
   return m;
 }
 
@@ -38,27 +37,6 @@ function setUploadIcon(isMulti) {
   icon.setAttribute('viewBox', isMulti ? UPLOAD_ICON_MULTI_VIEWBOX : UPLOAD_ICON_SINGLE_VIEWBOX);
   icon.innerHTML = isMulti ? UPLOAD_ICON_MULTI : UPLOAD_ICON_SINGLE;
 }
-
-// Schalter "Unternehmenswissen nutzen": nur im Standard-Chat (0chat) sichtbar, Standard AN,
-// Auswahl bleibt pro Browser erhalten (localStorage, nur Komfort).
-function useKnowledgeEnabled() {
-  try { return localStorage.getItem('fk-use-knowledge') !== '0'; } catch (_) { return true; }
-}
-function updateKnowledgeToggle() {
-  const wrap = document.getElementById('knowledge-toggle');
-  const cb = document.getElementById('knowledge-cb');
-  if (!wrap || !cb) return;
-  const isStandardChat = !State.currentMode || State.currentMode === '0chat';
-  wrap.style.display = isStandardChat ? 'flex' : 'none';
-  cb.checked = useKnowledgeEnabled();
-}
-document.addEventListener('DOMContentLoaded', () => {
-  const cb = document.getElementById('knowledge-cb');
-  if (cb) cb.addEventListener('change', () => {
-    try { localStorage.setItem('fk-use-knowledge', cb.checked ? '1' : '0'); } catch (_) { /* ignorieren */ }
-  });
-  updateKnowledgeToggle();
-});
 
 function setMode(key) {
   showChat();
