@@ -16,7 +16,7 @@ const BRAND_DEFAULTS = {
   demoMode:      process.env.APP_DEMO_MODE === 'true',
   footerNote:    process.env.APP_FOOTER_NOTE   || '',
   // AGPL-3.0 verlangt, dass der Quellcode-Link auf das Repo der tatsächlich laufenden
-  // Version zeigt - bei Forks (KorKI, Kunden-KI) muss das instanzspezifisch überschrieben werden.
+  // Version zeigt - bei Forks (KorKI) muss das instanzspezifisch überschrieben werden.
   sourceRepoUrl: process.env.APP_SOURCE_REPO_URL || 'https://github.com/FStefan1960/FreiKI',
   mandatoryTraining: process.env.APP_MANDATORY_TRAINING === 'true',
   selfRegistration:  process.env.APP_SELF_REGISTRATION === 'true',

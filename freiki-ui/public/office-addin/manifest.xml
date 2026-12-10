@@ -8,7 +8,7 @@
 
   <Id>34384a16-c01f-41d2-bd8e-eee263a7b0b2</Id>
   <Version>1.0.0.0</Version>
-  <ProviderName>Diakonie Kork</ProviderName>
+  <ProviderName>FreiKI</ProviderName>
   <DefaultLocale>de-DE</DefaultLocale>
   <DisplayName DefaultValue="FreiKI" />
   <Description DefaultValue="Übersetzen, Leichte Sprache und Zusammenfassen direkt in Word – über FreiKI." />

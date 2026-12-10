@@ -12,11 +12,11 @@ const BUILD_SCRIPT = path.join(config.APP_ROOT, 'scripts', 'build_pptx_from_temp
 // Whitelist statt freiem Pfad vom Client - eine ungeprüfte "template"-Angabe im Request
 // wäre sonst eine Path-Traversal-Einladung (siehe documentRoutes.js, das nur diese Keys
 // akzeptiert). PPTX_TEMPLATE_PATH bleibt als Env-Override nutzbar, falls eine andere
-// Instanz (KorKI/Kunden-KI) hier ihre eigene Vorlage unter demselben Key hinterlegen will.
+// abgeleitete Instanz hier ihre eigene Vorlage unter demselben Key hinterlegen will.
 // Von Admins hochgeladene Vorlagen (siehe PptxTemplateRepository.js) kommen zur Laufzeit
 // per resolveTemplateEntry()/listAllTemplates() dazu, stehen NICHT fest in diesem Objekt.
 const TEMPLATES = {
-  'diakonie-kork': { label: 'Diakonie Kork', path: config.PPTX_TEMPLATE_PATH },
+  'freiki': { label: 'FreiKI', path: config.PPTX_TEMPLATE_PATH },
 };
 
 // Liefert {label, path} für einen Template-Key - erst die fest einprogrammierten, dann

@@ -12,7 +12,7 @@ info:
 
     ### Basis-URL
     - **Lokal**: http://localhost:3000
-    - **KorKI**: https://ki.beispiel.de
+    - **Eigene Instanz**: https://ki.beispiel.de
     - Swagger UI selbst nur über Tailscale (nicht öffentlich über Caddy).
 
     ### Features
@@ -34,7 +34,7 @@ info:
 
 servers:
   - url: https://ki.beispiel.de
-    description: KorKI (Diakonie Kork)
+    description: Eigene Instanz (Beispiel)
   - url: http://localhost:3000
     description: Lokale Entwicklungsumgebung
   - url: https://freiki.example.de
@@ -4266,7 +4266,7 @@ paths:
                 label:
                   type: string
                   description: Anzeigename der Vorlage
-                  example: Diakonie Kork Standard
+                  example: FreiKI Standard
       responses:
         "200":
           description: Vorlage gespeichert

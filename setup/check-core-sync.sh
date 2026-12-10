@@ -1,6 +1,6 @@
 #!/bin/bash
 # Prüft, ob die Kern-Dateien dieser Instanz mit origin/main übereinstimmen.
-# Kern = muss auf allen Instanzen (FreiKI, KorKI, Kunden-KI, ...) identisch sein:
+# Kern = muss auf allen Instanzen (FreiKI, KorKI, ...) identisch sein:
 # server.js, index.html, public/js/*.js, style.css, sw.js. Alles andere
 # (docker-compose.yml, prompts/, extras/, Branding-Assets, ...) ist laut
 # .gitignore instanzspezifisch und wird hier bewusst nicht geprüft.

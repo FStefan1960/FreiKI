@@ -11,8 +11,8 @@ function stripInline(s) {
 // Signaturzeile, die 0chat.md (siehe prompts/0chat.md) jeder Chat-Antwort ans Ende haengt -
 // im PPTX-Export soll sie nicht als gewoehnlicher Bulletpoint auf der letzten Inhaltsfolie
 // landen, sondern ausschliesslich auf der Abschlussfolie (buildClosingSlide). Der Markenname
-// kommt aus BrandConfig statt fest codiert zu sein, da dieselbe Datei auf FreiKI/KorKI/
-// Kunden-KI läuft und die Prompts pro Instanz einen anderen Namen anhängen.
+// kommt aus BrandConfig statt fest codiert zu sein, da dieselbe Datei auf FreiKI und allen
+// abgeleiteten Instanzen läuft und die Prompts pro Instanz einen anderen Namen anhängen.
 function brandSignature() {
   return `Mit freundlicher Unterstützung von ${getBrandConfig().name}`;
 }

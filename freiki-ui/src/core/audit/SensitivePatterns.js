@@ -1,6 +1,6 @@
 // Generische Start-Stichwortliste für die Muster-Erkennung sensibler Inhalte (Diakonie Kork /
 // Behindertenhilfe-Kontext). Bewusst grob gehalten -- soll mit fachlicher Kenntnis verfeinert
-// werden (siehe MEMORY project_korki_compliance_dokumente). Deterministisch, keine KI-Bewertung.
+// werden. Deterministisch, keine KI-Bewertung.
 const CATEGORIES = [
   {
     key: 'diagnose',

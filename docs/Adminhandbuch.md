@@ -61,9 +61,8 @@ Historisch deaktiviert (Daten erhalten, Volumes bleiben):
 
 | Instanz | Zweck | Öffentliche URL | SSH |
 |---|---|---|---|
-| FreiKI | Mutter-Instanz + Demo | app.freiki.com | `ssh admin-user@freiki` |
-| KorKI | Produktiv (Diakonie Kork, GPU) | ki.beispiel.de | `ssh admin-user@korki` |
-| Kunden-KI | Privat / Mistral API | beispiel.de | — (in Planung) |
+| FreiKI | Referenzimplementierung („Kopierschablone“) + Demo | `app.freiki.com` | `ssh <admin-user>@<server>` |
+| Eigene Instanz | Produktivbetrieb bei einem Träger (Beispiel: KorKI bei der Diakonie Kork, mit lokaler GPU) | `ki.beispiel.de` | `ssh <admin-user>@<server>` |
 
 **Datenbank (KorKI):**
 - Host: `PostgreSQL`
@@ -131,8 +130,8 @@ MAX_CONTEXT_CHARS_MULTI=90000
 MAX_VLLM_CHARS_MULTI=80000
 
 # ── Paperless ─────────────────────────────────────────────
-PAPERLESS_URL=https://ki.beispiel.de   # öffentliche URL für Admins
-PAPERLESS_ADMIN_URL=https://ki.beispiel.de
+PAPERLESS_URL=https://paperless.beispiel.de   # öffentliche URL für Admins
+PAPERLESS_ADMIN_URL=https://paperless.beispiel.de
 PAPERLESS_INTERNAL_URL=http://paperless:8000
 PAPERLESS_TOKEN=<token>
 
@@ -145,13 +144,13 @@ TTS_VOICE=thorsten
 # ── E-Mail ────────────────────────────────────────────────
 SMTP_HOST=mailserver
 SMTP_PORT=587
-SMTP_USER=admin@beispiel.de
+SMTP_USER=ki_agent@beispiel.de
 SMTP_PASS=<passwort>
-SMTP_FROM=admin@beispiel.de
+SMTP_FROM=ki_agent@beispiel.de
 MAIL_DOMAIN=beispiel.de
 
 # ── Mattermost ────────────────────────────────────────────
-MATTERMOST_URL=https://ki.beispiel.de
+MATTERMOST_URL=https://chat.beispiel.de
 ```
 
 > **Sicherheit:** `.env` niemals einchecken. Dateirechte: `chmod 600 .env`.
@@ -490,9 +489,9 @@ curl -X DELETE https://<domain>/api/kb-documents \
 
 | Adresse | Zweck |
 |---|---|
-| `admin@beispiel.de` | Ausgehender SMTP (Willkommensmails, Benachrichtigungen) |
-| `admin@beispiel.de` | Dokumente → Wissensbereich (RAG) |
-| `admin@beispiel.de` | Dokumente → Archiv (nur KI-Tagging) |
+| `ki_agent@beispiel.de` | Ausgehender SMTP (Willkommensmails, Benachrichtigungen) |
+| `wissen@beispiel.de` | Dokumente → Wissensbereich (RAG) |
+| `archiv@beispiel.de` | Dokumente → Archiv (nur KI-Tagging) |
 | `admin@beispiel.de` | Administrator |
 
 ### 7.2 DNS-Records (KorKI)
@@ -500,9 +499,9 @@ curl -X DELETE https://<domain>/api/kb-documents \
 | Typ | Name | Wert |
 |---|---|---|
 | A | `mail` | `158.181.52.40` |
-| MX | `@` | `[10] ki.beispiel.de` |
+| MX | `@` | `[10] mail.beispiel.de` |
 | TXT | `@` | `v=spf1 mx -all` |
-| TXT | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:admin@freiki.com` |
+| TXT | `_dmarc` | `v=DMARC1; p=quarantine; rua=mailto:dmarc@beispiel.de` |
 | TXT | `mail._domainkey` | DKIM-Public-Key |
 
 ### 7.3 Firewall-Ports
@@ -520,8 +519,8 @@ Der Mailserver teilt die Zertifikate mit Caddy:
 
 ```yaml
 SSL_TYPE=manual
-SSL_CERT_PATH=/caddy-certs/.../ki.beispiel.de.crt
-SSL_KEY_PATH=/caddy-certs/.../ki.beispiel.de.key
+SSL_CERT_PATH=/caddy-certs/.../mail.beispiel.de.crt
+SSL_KEY_PATH=/caddy-certs/.../mail.beispiel.de.key
 ```
 
 Nach Zertifikatserneuerung: `docker compose restart mailserver`
@@ -529,7 +528,7 @@ Nach Zertifikatserneuerung: `docker compose restart mailserver`
 ### 7.5 Passwort eines Mailkontos ändern
 
 ```bash
-docker exec -it Mailserver setup email update admin@beispiel.de neuespasswort
+docker exec -it Mailserver setup email update wissen@beispiel.de neuespasswort
 ```
 
 ### 7.6 DKIM-Key anzeigen
@@ -565,10 +564,10 @@ Dokument archiviert + getaggt (nicht im RAG)
 
 | Absender | Bereich | Tag |
 |---|---|---|
-| `person@beispiel.de` | HLW | `hlw` |
-| `person@beispiel.de` | Wohnverbund | `wv` |
-| `person@beispiel.de` | Bildungsraum | `br` |
-| `admin@freiki.com` | Allgemein | `allgemein` |
+| `leitung-a@beispiel.de` | Bereich A | `bereich-a` |
+| `leitung-b@beispiel.de` | Bereich B | `bereich-b` |
+| `leitung-c@beispiel.de` | Bereich C | `bereich-c` |
+| `admin@beispiel.de` | Allgemein | `allgemein` |
 
 **Neue Regel:** Paperless → Einstellungen → E-Mail-Regeln → Konto „Archiv" → Filter (Von) → Tag zuweisen. Die `not-yet-tagged`-Regel bleibt als Fallback.
 
@@ -621,7 +620,7 @@ docker logs -f freiki-ui | grep -i job
 | Monitor | URL |
 |---|---|
 | KorKI-UI | `https://ki.beispiel.de` |
-| Mattermost | `https://ki.beispiel.de` |
+| Mattermost | `https://chat.beispiel.de` |
 | Paperless | `http://Paperless:8000` (intern!) |
 | Mailserver | SMTP-Port-Check auf `mailserver:587` |
 
@@ -730,16 +729,11 @@ API-Routen (`/api/*`) werden nie gecacht.
 
 ### Backup & Restore
 
-Backups laufen täglich:
-- KorKI: 02:00 Uhr → `backup-host:/home/user/korki-backups/` (14 Tage)
-- FreiKI: 03:00 Uhr → `backup-host:/home/user/freiki-backups/` (14 Tage)
+Das Repository liefert Vorlagen: `setup/backup.example.sh` und `setup/restore.example.sh`, gesteuert über eine Konfigurationsdatei (`setup/backup.conf.example`). Kopieren Sie die Vorlagen nach `setup/backup.sh` bzw. `setup/restore.sh` (beide stehen in der `.gitignore`), tragen Sie Ihr eigenes Backup-Ziel und Ihren GPG-Schlüssel in `setup/backup.conf` ein und richten Sie einen täglichen Cron-Job ein.
 
 ```bash
 # Manuelles Backup
 bash ~/freiki-package/setup/backup.sh
-
-# Backup-Liste ansehen
-ssh frank@backup-host "ls -lh ~/korki-backups/"
 
 # Restore (interaktiv)
 bash ~/freiki-package/setup/restore.sh
@@ -778,7 +772,7 @@ docker run --rm python:3 python3 -c \
 
 # In DB eintragen
 docker exec -it PostgreSQL psql -U freiki_user -d freiki -c \
-  "UPDATE korki_users SET password_hash='\$2b\$10\$...' WHERE username='frank';"
+  "UPDATE korki_users SET password_hash='\$2b\$10\$...' WHERE username='<benutzername>';"
 ```
 
 ---
@@ -819,7 +813,7 @@ grep PG_PASS_KB ~/freiki-package/.env
 
 # Nutzer prüfen
 docker exec -it PostgreSQL psql -U freiki_user -d freiki -c \
-  "SELECT username, role, suspended FROM korki_users WHERE username = 'frank';"
+  "SELECT username, role, suspended FROM korki_users WHERE username = '<benutzername>';"
 ```
 
 ### `<think>`-Tags in Antworten

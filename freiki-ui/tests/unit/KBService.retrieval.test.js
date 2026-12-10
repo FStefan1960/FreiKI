@@ -11,9 +11,8 @@ const assert = require('node:assert');
 // KBService.retrieveWissenChunksMulti ist der Retrieval-Pfad des Wissen-Modus (pgvector-Hybrid-
 // suche über eine oder mehrere Bereichs-Tabellen) und bislang ohne eigene Tests, obwohl genau
 // hier zwei frühere Vorfälle saßen: der ~2min App-Ausfall durch ungebremsten Cross-Area-Fanout
-// (siehe [[project_korki_wissen_search_perf_2026-08-31]]) und die vergiftete Cross-Area-Retry-
-// Query (siehe [[project_korki_freiki_crossarea_retry_query_bug_2026-09-03]]). Wie bei
-// AuthService.test.js: kein Mocking-Framework im Projekt, also pool/KBAreaRepository/
+// und die vergiftete Cross-Area-Retry-Query.
+// Wie bei AuthService.test.js: kein Mocking-Framework im Projekt, also pool/KBAreaRepository/
 // EmbeddingService klassisch per require.cache-Vorbelegung fingiert, BEVOR KBService requiret wird.
 const queryLog = [];
 let tableFixtures = {};
@@ -38,9 +37,9 @@ fakeModule('../../src/infrastructure/database/postgres/pool', {
   query: async () => ({ rows: [] }),
 });
 fakeModule('../../src/core/knowledge/KBAreaRepository', {
-  getTable: (k) => ({ allgemein: 'kb_allgemein', brandschutz: 'kb_brandschutz', vip: 'kb_vip' }[k]),
+  getTable: (k) => ({ allgemein: 'kb_allgemein', bereich_b: 'kb_bereich_b', vip: 'kb_vip' }[k]),
   getLabel: (k) => k,
-  entries: () => [['allgemein', 'kb_allgemein'], ['brandschutz', 'kb_brandschutz'], ['vip', 'kb_vip']],
+  entries: () => [['allgemein', 'kb_allgemein'], ['bereich_b', 'kb_bereich_b'], ['vip', 'kb_vip']],
   expandWithParents: (keys) => keys,
 });
 fakeModule('../../src/core/knowledge/EmbeddingService', {
@@ -71,7 +70,7 @@ describe('KBService.retrieveWissenChunksMulti (Wissen-Modus Retrieval)', () => {
     queryLog.length = 0;
     tableFixtures = {
       kb_allgemein: [dbRow(0.30, 'Allgemein-Doc')],
-      kb_brandschutz: [dbRow(0.20, 'Brandschutz-Doc')],
+      kb_bereich_b: [dbRow(0.20, 'BereichB-Doc')],
       kb_vip: [dbRow(0.25, 'VIP-Doc')],
     };
   });
@@ -85,7 +84,7 @@ describe('KBService.retrieveWissenChunksMulti (Wissen-Modus Retrieval)', () => {
 
   it('durchsucht mit searchAllAreas:true alle erlaubten Bereiche', async () => {
     await retrieveWissenChunksMulti(null, NO_KEYWORD_QUERY, { searchAllAreas: true });
-    assert.deepStrictEqual([...queryLog].sort(), ['kb_allgemein', 'kb_brandschutz', 'kb_vip']);
+    assert.deepStrictEqual([...queryLog].sort(), ['kb_allgemein', 'kb_bereich_b', 'kb_vip']);
   });
 
   it('filtert bei searchAllAreas:true auf die per allowedAreaKeys erlaubten Bereiche', async () => {
@@ -94,16 +93,16 @@ describe('KBService.retrieveWissenChunksMulti (Wissen-Modus Retrieval)', () => {
   });
 
   it('bevorzugt den angeklickten Bereich im Ranking (WISSEN_CURRENT_AREA_BOOST), ohne andere Bereiche auszuschließen', async () => {
-    // Roh liegt Brandschutz näher (0.25 < 0.30), der Boost von 0.08 auf den bevorzugten
+    // Roh liegt Bereich B näher (0.25 < 0.30), der Boost von 0.08 auf den bevorzugten
     // Bereich "allgemein" (0.30 -> 0.22) soll ihn trotzdem nach vorne holen. Ohne den Boost
     // würde dieser Test fehlschlagen (0.30 > 0.25) - er deckt also genau den Boost-Effekt ab.
-    tableFixtures.kb_brandschutz = [dbRow(0.25, 'Brandschutz-Doc')];
+    tableFixtures.kb_bereich_b = [dbRow(0.25, 'BereichB-Doc')];
     const results = await retrieveWissenChunksMulti(null, NO_KEYWORD_QUERY, {
       searchAllAreas: true, preferredAreaKey: 'allgemein',
     });
     assert.strictEqual(results[0].metadata.source, 'Allgemein-Doc');
     // Andere Bereiche bleiben im Ergebnis enthalten, nur im Ranking benachteiligt.
-    assert.ok(results.some(r => r.metadata.source === 'Brandschutz-Doc'));
+    assert.ok(results.some(r => r.metadata.source === 'BereichB-Doc'));
   });
 });
 

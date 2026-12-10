@@ -337,7 +337,7 @@ function renderAdminConfigPage(saved) {
     <form id="config-form">
       <div class="card">
         <h2>Identität</h2>
-        ${field('name', 'App-Name (z. B. FreiKI, MeineKI, KorKI)')}
+        ${field('name', 'App-Name (z. B. FreiKI, MeineKI)')}
         ${field('tagline', 'Untertitel')}
         ${field('logo', 'Logo-Pfad oder URL')}
         ${field('supportEmail', 'Support-E-Mail (optional)')}

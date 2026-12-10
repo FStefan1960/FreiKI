@@ -1,7 +1,17 @@
 # FreiKI
 FreiKi - Die souveräne Datenschutz-KI
 
-FreiKI ist eine selbst gehostete KI-Assistenz-Plattform auf Basis von Open-Source-Komponenten. Sie dient als Referenzimplementierung und Demo-Instanz — alle Weiterentwicklungen entstehen hier zuerst und werden anschließend in abgeleitete Instanzen (KorKI, Kunden-KI/Kunden-KI) portiert.
+FreiKI ist eine selbst gehostete KI-Assistenz-Plattform auf Basis von Open-Source-Komponenten, entwickelt für Träger und Einrichtungen, die KI nutzen wollen, ohne ihre Daten oder ihre Handlungsfähigkeit an einen Anbieter abzugeben.
+
+FreiKI ist die **Referenzimplementierung („Kopierschablone“)**: Alle Weiterentwicklungen entstehen hier zuerst. Jede Einrichtung betreibt aus diesem Stand ihre eigene Instanz mit eigenem Branding und eigenen Wissensbereichen. Ein Beispiel einer so abgeleiteten Instanz im Produktivbetrieb ist **KorKI** bei der Diakonie Kork.
+
+## Lizenz, Weiterführung, Support
+
+- **Lizenz:** [GNU AGPL-3.0-or-later](LICENSE). Der Code ist frei verfügbar, anpassbar und weitergebbar. Änderungen, die als Netzwerkdienst betrieben werden, müssen unter derselben Lizenz offengelegt werden — das System kann nicht in eine abgeschottete Variante überführt werden.
+- **Keine Abhängigkeit von einem Anbieter:** Betrieb, Weiterentwicklung und Support können durch die eigene IT-Abteilung, einen Freelancer oder einen Dienstleister erfolgen. Auch bei Wegfall des Erstellers bleibt das System betreibbar; dafür liegen Installations-, Admin- und Restore-Anleitungen im Repository.
+- **Einstieg:** [`docs/Schnellstart.md`](docs/Schnellstart.md) (Voraussetzungen, Hardware, Installation), [`docs/Adminhandbuch.md`](docs/Adminhandbuch.md), [`docs/Neue-Instanz-Setup.md`](docs/Neue-Instanz-Setup.md).
+- **Betriebsmodelle und Vorhaben:** [`docs/Betriebsmodelle.md`](docs/Betriebsmodelle.md).
+- **Support, Schulung, Einführung:** admin@freiki.com. Sicherheitsmeldungen siehe [`SECURITY.md`](SECURITY.md), Mitwirken siehe [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## 💬 Feedback & Mitwirken (Issues)
 
@@ -11,7 +21,7 @@ FreiKI ist ein fortlaufendes Projekt und lebt vom Austausch! Wenn du das System 
 * **🐛 Fehler gefunden?** Falls ein Docker-Container nicht startet, das Web-Interface hakt oder ein RAG-Fehler auftritt, erstelle bitte einen **Bug Report**.
 * **💡 Idee für ein Feature?** Wenn du einen Vorschlag für neue Wissens-Modi, zusätzliche Tools oder Verbesserungen an der PWA hast, erstelle einen **Feature Request**.
 
-Klicke dazu einfach oben auf den Reiter **[Issues](https://github.com)** und wähle die passende Vorlage aus. Bitte fülle die technischen Details (wie z. B. deine FreiKI-Version oder Docker-Logs) so gut wie möglich aus, damit wir das Problem schnell gemeinsam lösen können!
+Klicke dazu einfach oben auf den Reiter **[Issues](https://github.com/FStefan1960/FreiKI/issues)** und wähle die passende Vorlage aus. Bitte fülle die technischen Details (wie z. B. deine FreiKI-Version oder Docker-Logs) so gut wie möglich aus, damit wir das Problem schnell gemeinsam lösen können!
 
 ## Architektur
 
@@ -21,7 +31,7 @@ Browser → Caddy (Reverse Proxy)
                ├── PostgreSQL (pgvector)             ← User-DB + direktes RAG (kb_*-Tabellen)
                ├── vLLM (lokal) / DeepInfra / Mistral ← LLM-Inferenz (instanzabhängig)
                ├── Paperless-ngx (+Gotenberg, Tika)   ← Dokumentenarchiv
-               ├── Mattermost                        ← Team-Chat (FreiKI/KorKI, nicht Kunden-KI)
+               ├── Mattermost                        ← Team-Chat (optional)
                ├── Mailserver (docker-mailserver)     ← eigener SMTP/IMAP
                ├── Whisper                            ← Sprachtranskription
                ├── Piper (openedai-speech)            ← TTS (Text-to-Speech)
@@ -42,15 +52,14 @@ Alle Services laufen als Docker-Container via `docker compose`. Die Datenhaltung
 - **Extras** — instanzspezifische Zusatzfeatures (Tageslosung, Medienspiegel, Gesellschaftstrends), über native Berichts-Jobs (`src/jobs/`) täglich aktualisiert
 - **Integrationen** — Paperless-ngx (Dokumentenarchiv als Wissensquelle), Mattermost (Team-Chat + Bot)
 
-## Instanz-Hierarchie
+## Referenz und abgeleitete Instanzen
 
-| Instanz | Zweck | LLM-Backend | Domain | Zielgruppe |
-|---------|-------|-------------|--------|------------|
-| **FreiKI** | Referenz & Demo | Qwen3-32B via DeepInfra API | app.freiki.com | Öffentlich / Interessierte |
-| **KorKI** | Produktiv / on-premise | Qwen3.8-27B-AWQ via vLLM (lokale GPU) | ki.beispiel.de | Diakonie Kork (DSGVO) |
-| **Kunden-KI / Kunden-KI** | Persönlicher Assistent / Kunde | Mistral API (mistral-medium-latest) | ki.beispiel.de | Privat / Kundeneinrichtung |
+| Instanz | Zweck | LLM-Backend | Anmerkung |
+|---------|-------|-------------|-----------|
+| **FreiKI** | Referenzimplementierung & Demo, hier entsteht jede Neuerung | Qwen3-32B via DeepInfra API | öffentlich, Demo unter app.freiki.com |
+| **Abgeleitete Instanz** (z. B. KorKI, Diakonie Kork) | Produktivbetrieb eines Trägers, eigenes Branding und eigene Wissensbereiche | lokal per vLLM (GPU) oder externer EU-/API-Anbieter, je nach Träger | startet als Kopie des FreiKI-Stands, siehe [`docs/Neue-Instanz-Setup.md`](docs/Neue-Instanz-Setup.md) |
 
-Alle drei laufen auf IONOS VPS. Codebasis: Seit der auf FreiKI begonnenen Modularisierung (2026-07-05, `freiki-ui/src/`, siehe unten) sind alle drei Instanzen umgebaut — `server.js` ist überall nur noch der Einzeiler-Entrypoint.
+Codebasis: Seit der Modularisierung (2026-07-05, `freiki-ui/src/`, siehe unten) ist `server.js` nur noch der Einzeiler-Entrypoint. Das LLM ist über eine OpenAI-kompatible Schnittstelle angebunden und damit austauschbar.
 
 ## Stack
 
@@ -73,7 +82,7 @@ Alle drei laufen auf IONOS VPS. Codebasis: Seit der auf FreiKI begonnenen Modula
 
 ## Code-Struktur (`freiki-ui/`)
 
-Seit der auf FreiKI begonnenen Modularisierung (2026-07-05, KorKI/Kunden-KI inzwischen nachgezogen) ist `server.js` nur noch ein Einzeiler:
+Seit der Modularisierung (2026-07-05) ist `server.js` nur noch ein Einzeiler:
 
 ```js
 require('./src/infrastructure/express/app').start();
@@ -88,7 +97,6 @@ src/
 └── shared/              # Config (Env-Variablen, Brand-Config), Utils
 ```
 
-KorKI und Kunden-KI haben denselben Umbau inzwischen ebenfalls erhalten.
 
 ## Deployment
 
@@ -128,10 +136,11 @@ Bei jeder CSS/JS-Änderung: `APP_SW_VERSION` in der `.env` der jeweiligen Instan
 
 ## Backup & Restore
 
-Siehe [`docs/Restore-Anleitung.md`](docs/Restore-Anleitung.md). Kurzfassung: tägliches Backup (Configs, alle Docker-Volumes, PostgreSQL-Dump) nach externer Backup-Speicher, Key-basierte Authentifizierung, 7 Generationen Aufbewahrung.
+Siehe [`docs/Restore-Anleitung.md`](docs/Restore-Anleitung.md). Kurzfassung: tägliches Backup (Configs, alle Docker-Volumes, PostgreSQL-Dump) verschlüsselt (GPG) auf einen externen SFTP/rsync-Speicher, Key-basierte Authentifizierung, 7 Generationen Aufbewahrung. Skript-Vorlagen: `setup/backup.example.sh`, `setup/restore.example.sh`, `setup/backup.conf.example`.
 
 ```bash
 # Manuell auslösen
+# (zuerst Vorlagen kopieren: backup.example.sh -> backup.sh, backup.conf.example -> backup.conf)
 bash ~/freiki-package/setup/backup.sh
 
 # Wiederherstellen (interaktiv)
@@ -175,7 +184,7 @@ Vollständige Historie in den Commit-Messages (`git log`). Auszug der Release-Me
 - Benutzerverwaltung und Prompt-Verwaltung ins Admin-Panel verschoben
 
 **0.7.10** (2026-08-19)
-- PPTX-Export: Vorlage zur Laufzeit wählbar (Diakonie Kork oder generisch), Admin-Uploader für eigene Vorlagen
+- PPTX-Export: Vorlage zur Laufzeit wählbar (FreiKI-Basisvorlage, eigene Vorlagen per Admin-Upload oder generisch), Admin-Uploader für eigene Vorlagen
 - Login-Härtung: A11y-Labels, Zugang-beantragen-Link ergänzt, `PAPERLESS_ADMIN_URL` aus dem öffentlichen HTML entfernt
 
 **0.7.8** (2026-08-18)
@@ -204,7 +213,7 @@ Vollständige Historie in den Commit-Messages (`git log`). Auszug der Release-Me
 - Wissen-Suche über alle zugänglichen Bereiche, konfigurierbare Menüreihenfolge
 
 **0.5.0** (2026-07-17)
-- Einheitliches SemVer-Schema über FreiKI/KorKI/Kunden-KI hinweg eingeführt
+- Einheitliches SemVer-Schema über FreiKI/KorKI hinweg eingeführt
 - Security-Härtung: HttpOnly-Session-Cookie statt JWT in localStorage, Liveness/Readiness-Split
 - Zweite Vorlesen-Stimme (Kerstin), TTS auf speaches.ai umgestellt
 

@@ -135,21 +135,18 @@ async function buildVCardForCurrentUser() {
     const last = (me.last_name || '').trim();
     if (!first && !last) return null;
     const funktion = (me.funktion || '').trim();
-    // Kein persönlicher Durchwahl-Anschluss in den Userdaten hinterlegt -
-    // Zentrale als Platzhalter-Telefonnummer, falls keine hinterlegt ist.
-    const telefon = (me.telefon || '').trim() || '07851/84-0';
+    // Telefon nur aufnehmen, wenn im Profil hinterlegt.
+    const telefon = (me.telefon || '').trim();
     const email = (me.email || '').trim();
     const lines = [
       'BEGIN:VCARD', 'VERSION:3.0',
       `N:${last};${first};;;`,
       `FN:${[first, last].filter(Boolean).join(' ')}`,
-      'ORG:Diakonie Kork',
+      `ORG:${window.FK_APP_NAME || 'FreiKI'}`,
     ];
     if (funktion) lines.push(`TITLE:${funktion}`);
-    lines.push(`TEL;TYPE=work,voice:${telefon}`);
+    if (telefon) lines.push(`TEL;TYPE=work,voice:${telefon}`);
     if (email) lines.push(`EMAIL;TYPE=work:${email}`);
-    lines.push('ADR;TYPE=work:;;Landstr. 1;Kehl;;77694;Deutschland');
-    lines.push('URL:https://diakonie-kork.de');
     lines.push('END:VCARD');
     return lines.join('\n');
   } catch {

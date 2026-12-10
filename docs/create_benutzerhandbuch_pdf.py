@@ -35,11 +35,6 @@ JOBS = [
         "cover_note": "Stand Version 0.9.1 · November 2026",
     },
 ]
-# KorKI hatte hier früher einen zweiten Job (Quelle KorKI-Benutzerhandbuch.md) - dieser Job
-# lief aber nie in Produktion. KorKIs echtes Benutzerhandbuch-PDF wird in korki-repo über
-# setup/create_benutzerhandbuch_pdf.py (hartkodierter ReportLab-Inhalt, keine Markdown-Quelle)
-# erzeugt. Die verwaiste .md/.pdf-Kopie hier täuschte eine zweite, in Wahrheit nie benutzte
-# Quelle vor und wurde deshalb entfernt, statt sie weiter mitzupflegen.
 
 
 def styles(brand_color, navy):

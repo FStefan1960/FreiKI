@@ -1,31 +1,28 @@
-# FreiKI / KorKI / Kunden-KI – Disaster Recovery & Restore
+# FreiKI – Disaster Recovery & Restore
 
-**Stand 2026-07-05**
+Diese Anleitung gilt für jede FreiKI-Instanz (Referenzimplementierung oder abgeleitete Instanz). Die Skripte liegen als Vorlagen im Repository: `setup/backup.example.sh`, `setup/restore.example.sh` und `setup/backup.conf.example`.
 
 ---
 
 ## Übersicht
 
-Alle drei Instanzen werden täglich vollständig gesichert, seit 2026-07-05 nach **externer Backup-Speicher** (vorher Goneo — abgelöst, da Goneo Frank Stefans privates Konto war):
+Empfohlen wird ein **täglicher, verschlüsselter Vollbackup** auf einen externen Speicher (SFTP/rsync-fähig, z. B. ein Storage-Angebot Ihres Hosters). Ziel, Benutzer und SSH-Schlüssel tragen Sie in `setup/backup.conf` ein. Diese Datei und die produktiven Skripte `setup/backup.sh` / `setup/restore.sh` stehen in der `.gitignore` und gehören nicht ins Repository.
 
-| System | Backup-Zeit | Ziel (Backup-Unterordner) | Aufbewahrung |
-|---|---|---|---|
-| FreiKI | 03:00 Uhr | `backups/freiki/` | 7 Generationen |
-| KorKI | 02:00 Uhr | `backups/korki/` | 7 Generationen |
-| Kunden-KI | — (Cron prüfen) | `backups/kunde/` | 7 Generationen |
-
-Ein gemeinsamer Backup-Speicher-Account (`admin-user`), aber **eigener Unterordner je Instanz** und **eigener SSH-Key je Server** (`~/.ssh/backup_key`, dediziert, nicht mit anderen Zwecken geteilt). Authentifizierung ist Key-basiert — kein Passwort im Skript oder in einer Secrets-Datei nötig.
+Empfehlungen:
+- **Eigener Unterordner je Instanz** und **eigener SSH-Key je Server** (dediziert, nicht für andere Zwecke geteilt, einzeln widerrufbar).
+- Authentifizierung per Key, kein Passwort im Skript.
+- Aufbewahrung: 7 Generationen (konfigurierbar über `MAX_BACKUPS`).
 
 Das Backup enthält:
-- Alle Docker-Volumes (Datenbank, Paperless, Mattermost*, Mailserver, Caddy, Kuma, Portainer, Beszel, ggf. Hermes-Agent-Config*)
-- PostgreSQL-Dump (logisch, `pg_dumpall`, alle Datenbanken: freiki/paperless/mattermost*)
+- Alle Docker-Volumes (Datenbank, Paperless, ggf. Mattermost, Mailserver, Caddy, Kuma u. a.)
+- PostgreSQL-Dump (logisch, `pg_dumpall`)
 - Stack-Konfiguration (`docker-compose.yml`, `.env`, Caddy, Prompts, `src/`-Code)
 
-*Mattermost/Hermes nur auf FreiKI/KorKI, nicht Kunden-KI. KorKI schließt zusätzlich lokale LLM-Modell-Volumes (`vllm_cache`, `embedding_cache`) explizit aus — die werden nie gesichert (neu herunterladbar, keine Nutzerdaten, unnötig groß).
+Lokale LLM-Modell-Volumes (z. B. `vllm_cache`, `embedding_cache`) sollten Sie ausschließen: Sie sind neu herunterladbar, enthalten keine Nutzerdaten und sind unnötig groß.
 
-Format: `.tar.zst` (zstd-komprimiert, nicht `.tar.gz`/gzip). Transport: `rsync` für Up-/Download (deutlich schneller als SFTP, siehe Geschwindigkeitsvergleich unten), `sftp` fürs Auflisten/Löschen alter Backups (Backup-Speichers SSH-Zugang erlaubt keine Shell-Befehle, nur die rsync/sftp-Subsysteme).
+Format: `.tar.zst` (zstd-komprimiert, nicht `.tar.gz`/gzip). Transport: `rsync` für Up-/Download (deutlich schneller als SFTP), `sftp` fürs Auflisten/Löschen alter Backups (bei Speicherprodukten mit eingeschränktem SSH-Zugang, die keine Shell erlauben, sondern nur die rsync/sftp-Subsysteme).
 
-**Verschlüsselung (seit 2026-07-10, FreiKI + KorKI, noch nicht Kunden-KI):** Bevor das Backup zu Backup-Speicher hochgeladen wird, verschlüsselt `backup.sh` es per GPG (Public-Key-Verfahren, Fingerprint `HIER-FINGERPRINT-DES-OEFFENTLICHEN-SCHLUESSELS`). Auf Backup-Speicher liegen daher nur `.tar.zst.gpg`-Dateien, nie Klartext. Der private Schlüssel liegt NIE auf einem Server, sondern ausschließlich lokal bei Frank Stefan unter `~/Desktop/gpg-backup-key-PRIVAT-SICHERN/freiki-backup-PRIVATE-KEY.asc` — ohne diese Datei (per `gpg --import` in den Keyring einspielen) ist kein Restore möglich. **Diese Datei existiert nur an diesem einen Ort — unbedingt zusätzlich extern sichern (z. B. USB-Stick, Passwort-Manager), sonst sind bei Festplattenausfall alle Backups unwiederbringlich unentschlüsselbar.**
+**Verschlüsselung:** Bevor das Backup hochgeladen wird, verschlüsselt `backup.sh` es per GPG (Public-Key-Verfahren, Empfänger über den Fingerprint in `backup.conf`). Auf dem Backup-Speicher liegen daher nur `.tar.zst.gpg`-Dateien, nie Klartext. **Der private Schlüssel gehört niemals auf einen Server**, sondern an einen sicheren Ort außerhalb (z. B. Tresor oder Passwortmanager der verantwortlichen Person). Ohne ihn ist kein Restore möglich, sichern Sie ihn daher doppelt.
 
 ---
 
@@ -34,9 +31,9 @@ Format: `.tar.zst` (zstd-komprimiert, nicht `.tar.gz`/gzip). Transport: `rsync` 
 Wenn nur ein Dienst defekt ist (z. B. Paperless-Daten weg):
 
 ```bash
-# Backup von Backup-Speicher holen (Beispiel FreiKI; BACKUP_DIR je Instanz anpassen)
+# Backup vom Backup-Speicher holen (Variablen aus setup/backup.conf)
 rsync -e "ssh -i ~/.ssh/backup_key -o IdentitiesOnly=yes" \
-  admin-user@rsync.example.org:backups/freiki/freiki-backup-DATUM.tar.zst.gpg /tmp/
+  ${BACKUP_USER}@${BACKUP_RSYNC_HOST}:${BACKUP_REMOTE_DIR}/freiki-backup-DATUM.tar.zst.gpg /tmp/
 
 # Entschlüsseln (privaten Schlüssel vorher per "gpg --import" einspielen, siehe Übersicht)
 gpg --batch --yes --output /tmp/freiki-backup-DATUM.tar.zst --decrypt /tmp/freiki-backup-DATUM.tar.zst.gpg
@@ -68,20 +65,20 @@ docker compose start paperless
 ### Voraussetzungen
 
 - Neuer Server mit Ubuntu 22.04+, Docker + Docker Compose installiert
-- SSH-Key `~/.ssh/backup_key` vorhanden (bei komplettem Serververlust: neuen Key generieren und im Backup-Speicher-Panel unter "SSH Schlüssel hinterlegen" nachtragen — der alte Key ist mit dem alten Server verloren)
+- SSH-Key `~/.ssh/backup_key` vorhanden (bei komplettem Serververlust: neuen Key generieren und beim Anbieter des Backup-Speichers als neuen SSH-Schlüssel hinterlegen — der alte Key ist mit dem alten Server verloren)
 - `zstd`, `rsync`, `sftp`, `python3`, `gpg` installiert (Standard bei Ubuntu, ggf. `apt install zstd gnupg`)
-- Privater GPG-Schlüssel importiert (FreiKI/KorKI, nicht Kunden-KI): `gpg --import freiki-backup-PRIVATE-KEY.asc` — die Datei liegt nur lokal bei Frank Stefan (siehe Übersicht), muss also von dort mitgebracht werden
+- Privater GPG-Schlüssel importiert: `gpg --import freiki-backup-PRIVATE-KEY.asc` (die Datei liegt nur an Ihrem sicheren Ort, siehe Übersicht, und muss von dort mitgebracht werden)
 
 ### Schritt 1: Restore-Script holen und ausführen
 
-**Kein GitHub nötig.** Das Backup selbst enthält bereits eine vollständige Kopie des Stack-Verzeichnisses (`docker-compose.yml`, Dockerfiles, `.env`, `src/`, Prompts — alles außer `node_modules`/`.git`, siehe `backup.sh`). `restore.sh` erkennt einen leeren `~/freiki-package` und legt ihn direkt aus dem Backup an; Docker baut die Images beim ersten Start selbst neu. Das Script selbst braucht also nur eine Kopie von sich selbst auf dem neuen Server, z. B. per `scp` von einem anderen laufenden FreiKI/KorKI/Kunden-KI-Server oder von deinem Mac (`freiki-package/setup/restore.sh` bzw. `korki-repo/setup/restore.sh`) — GitHub-Zugriff ist für den Restore selbst nicht erforderlich.
+**Kein GitHub nötig.** Das Backup selbst enthält bereits eine vollständige Kopie des Stack-Verzeichnisses (`docker-compose.yml`, Dockerfiles, `.env`, `src/`, Prompts — alles außer `node_modules`/`.git`, siehe `backup.sh`). `restore.sh` erkennt einen leeren `~/freiki-package` und legt ihn direkt aus dem Backup an; Docker baut die Images beim ersten Start selbst neu. Das Script selbst braucht also nur eine Kopie von sich selbst auf dem neuen Server, z. B. per `scp` aus einer Kopie Ihres Repositorys (`setup/restore.sh` und `setup/backup.conf`) — GitHub-Zugriff ist für den Restore selbst nicht erforderlich.
 
 ```bash
 bash ~/restore.sh
 ```
 
 Das Script:
-1. Listet verfügbare Backups auf Backup-Speicher auf (per SFTP)
+1. Listet verfügbare Backups auf dem Backup-Speicher auf (per SFTP)
 2. Lädt das gewählte Backup per `rsync` herunter, entschlüsselt es (`gpg`) und entpackt es (`zstd` + `tar`)
 3. Legt `~/freiki-package` aus dem Backup an, falls es noch nicht existiert (frischer Server) — sonst wie gehabt: Stack stoppen, Configs zur Prüfung in `~/freiki-package-restore` legen, auf Bestätigung übernehmen
 4. Spielt alle Volumes zurück (roher Volume-Restore, **nicht** der SQL-Dump — der liegt nur als manueller Fallback im Backup, siehe unten)
@@ -90,11 +87,11 @@ Das Script:
 ### Schritt 3: Nach dem Restore prüfen
 
 - [ ] App-UI erreichbar
-- [ ] Mattermost erreichbar (FreiKI/KorKI)
+- [ ] Mattermost erreichbar (falls eingesetzt)
 - [ ] Paperless intern erreichbar (`http://localhost:3005`)
 - [ ] Native Jobs aktiv (Logs überprüfen: `docker logs -f freiki-ui | grep -i job`)
 - [ ] Mailserver läuft: `docker logs Mailserver`
-- [ ] `/api/health` liefert `"status":"healthy"` (FreiKI hat den Endpunkt, KorKI/Kunden-KI ggf. noch nicht portiert)
+- [ ] `/api/health` liefert `"status":"healthy"`
 - [ ] Uptime Kuma zeigt alle Dienste grün
 - [ ] Logos (`app-header.png`, `app-icon-192.png`) korrekt — müssen ggf. manuell kopiert werden, da nicht im Repo
 
@@ -116,7 +113,7 @@ zcat postgres-dumpall.sql.gz | grep -A 999999 '\\connect paperless' > paperless.
 docker exec -i PostgreSQL psql -U freiki_user -d postgres < paperless.sql
 ```
 
-Andere Datenbanknamen je nach Instanz: `freiki` (App-Daten/RAG), `paperless`, `mattermost` (nur FreiKI/KorKI).
+Andere Datenbanknamen je nach Instanz: `freiki` (App-Daten/RAG), `paperless`, `mattermost` (falls eingesetzt).
 
 ---
 
@@ -133,9 +130,9 @@ Fehler werden über ein `FAILURES`-Array getrackt und per Mail gemeldet (`notify
 ## Backup-Integrität prüfen
 
 ```bash
-# Dateiliste und Größen auf Backup-Speicher
-sftp -i ~/.ssh/backup_key -o IdentitiesOnly=yes admin-user@sftp.example.org << 'EOF'
-cd backups/freiki
+# Dateiliste und Größen auf dem Backup-Speicher
+sftp -i ~/.ssh/backup_key -o IdentitiesOnly=yes ${BACKUP_USER}@${BACKUP_SFTP_HOST} << 'EOF'
+cd ${BACKUP_REMOTE_DIR}
 ls -la
 EOF
 
@@ -146,19 +143,4 @@ sha256sum -c freiki-backup-DATUM.tar.zst.gpg.sha256
 
 ---
 
-## Geschwindigkeitsvergleich Backup-Speicher-Protokolle (Stand 2026-07-05)
-
-Getestet mit identischer Testdatei, gleicher Server:
-
-| Protokoll | Geschwindigkeit |
-|---|---|
-| **rsync (SSH)** — genutzt von backup.sh/restore.sh | ~6–35 MB/s (skaliert mit Dateigröße nach oben) |
-| WebDAV (HTTPS) | ~7 MB/s, vergleichbar mit rsync |
-| FTPS | ~4 MB/s |
-| SFTP | ~0,3 MB/s — mit Abstand am langsamsten, nur fürs Auflisten/Löschen genutzt |
-
-Reale Backup-Läufe: FreiKI 210s (450 MB), KorKI 94s, Kunden-KI 311s (1,12 GB, davon nur ~35s für den eigentlichen Upload).
-
----
-
-*Bei Fragen: admin@freiki.com*
+*Fragen und Support: admin@freiki.com*

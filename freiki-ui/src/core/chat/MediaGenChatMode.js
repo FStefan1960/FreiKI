@@ -114,7 +114,7 @@ async function enhanceImagePrompt(prompt, priorPrompts = []) {
     });
     const d = await r.json();
     // Qwen3 kann trotz /no_think leere <think>-Blöcke voranstellen – immer strippen.
-    // Mistral (Kunden-KI) umschließt den Prompt trotz Anweisung gern mit Anführungszeichen.
+    // Mistral umschließt den Prompt trotz Anweisung gern mit Anführungszeichen.
     const enhanced = d.choices?.[0]?.message?.content
       ?.replace(/<think>[\s\S]*?<\/think>/g, '').trim()
       .replace(/^["'„]+|["'“]+$/g, '').trim();
@@ -239,7 +239,7 @@ async function generateAiImage(prompt, { onQueued, onStarted, width, height, pri
   try {
     const body = { model: config.IMAGE_GEN_MODEL, prompt: genPrompt, n: 1 };
     // Größe nur mitschicken, wenn ein Seitenverhältnis erkannt wurde – sonst bleibt es beim
-    // Modell-Default. DeepInfra (FreiKI/Kunden-KI) erwartet den OpenAI-"size"-String, KorKIs
+    // Modell-Default. DeepInfra (FreiKI) erwartet den OpenAI-"size"-String, KorKIs
     // lokaler image-gen-Server eigene width/height-Felder.
     if (width && height) {
       if (isLocalGpuService(config.IMAGE_GEN_URL)) {

@@ -1,8 +1,6 @@
-# FreiKI/KorKI/Kunden-KI – Neue Instanz aufsetzen
+# FreiKI – Neue Instanz aufsetzen
 
-**Stand 2026-07-05**
-
-Diese Anleitung beschreibt, was bei einer neuen Installation (z. B. für einen weiteren Kunden) angepasst werden muss. `server.js` bzw. `src/` bleibt kundenneutral – alle instanzspezifischen Inhalte stecken in externen, gitignorten Dateien.
+Diese Anleitung beschreibt, was bei einer neuen Installation (z. B. für einen weiteren Träger) angepasst werden muss. Einen kompakten Einstieg mit Voraussetzungen und Hardwarebedarf finden Sie in [`Schnellstart.md`](Schnellstart.md). `server.js` bzw. `src/` bleibt kundenneutral – alle instanzspezifischen Inhalte stecken in externen, gitignorten Dateien.
 
 ---
 
@@ -22,7 +20,7 @@ Diese Anleitung beschreibt, was bei einer neuen Installation (z. B. für einen w
 | `freiki-ui/losung.json` / `medienspiegel.json` / `gesellschaftstrends.json` | Server | nein (gitignore, Laufzeitdaten von Jobs) |
 | `freiki-ui/prompts/w_*.md` | Server | nein (gitignore für `w_*`, instanzspezifische Wissensbereiche) |
 | `freiki-ui/prompts/0chat.md` usw. (Basismodi) | Repo | ja – gilt für alle Instanzen |
-| `freiki-ui/src/` bzw. `freiki-ui/server.js` (Code) | Repo | ja – gilt für alle Instanzen (FreiKI kanonisch, siehe [[feedback_develop_in_freiki]]) |
+| `freiki-ui/src/` bzw. `freiki-ui/server.js` (Code) | Repo | ja – gilt für alle Instanzen (FreiKI ist die kanonische Referenz) |
 
 ---
 
@@ -30,19 +28,14 @@ Diese Anleitung beschreibt, was bei einer neuen Installation (z. B. für einen w
 
 ### Schritt 1: Repo klonen
 
-Falls der Server noch keinen SSH-Zugriff auf das Repo hat, erst einen Deploy-Key anlegen:
+Das Repository ist öffentlich, ein Zugang ist nicht nötig:
 
 ```bash
-ssh-keygen -t ed25519 -C "<instanz>-server-deploy" -f ~/.ssh/id_ed25519 -N ''
-cat ~/.ssh/id_ed25519.pub
-# → GitHub → FStefan1960/FreiKI → Settings → Deploy keys → Add (Read-only)
-ssh-keyscan github.com >> ~/.ssh/known_hosts
-```
-
-```bash
-git clone git@github.com:FStefan1960/FreiKI.git ~/freiki-package
+git clone https://github.com/FStefan1960/FreiKI.git ~/freiki-package
 cd ~/freiki-package
 ```
+
+Für Updates später: `git pull`. Wer eigene Anpassungen pflegt, arbeitet am besten in einem eigenen Fork (die AGPL verlangt, dass der Footer-Link zum Quellcode auf den eigenen Stand zeigt, siehe `APP_SOURCE_REPO_URL` in `.env.example`).
 
 ### Schritt 2: .env anlegen
 
@@ -61,7 +54,7 @@ APP_URL=https://neue-instanz.example.com
 JWT_SECRET=<einzigartiger_zufaelliger_string_min_32_zeichen>
 
 # LLM: bei eigener GPU → lokales vLLM; ohne GPU → externer API-Anbieter
-# (FreiKI: DeepInfra/Qwen3-32B; KorKI: lokales vLLM/Qwen3.8-27B-AWQ; Kunden-KI: Mistral-API)
+# (Referenz-Instanz FreiKI: DeepInfra/Qwen3-32B; Beispiel abgeleitete Instanz KorKI: lokales vLLM/Qwen3.8-27B-AWQ)
 VLLM_URL=https://api.mistral.ai/v1      # Beispiel Mistral API
 VLLM_API_KEY=<api_key>
 VLLM_MODEL=mistral-medium-latest
@@ -105,7 +98,7 @@ Feature-Flags für optionale Bausteine (alle standardmäßig aus, siehe `.env.ex
 
 Ausgehend von der Vorlage im Repo – instanzspezifisch anpassen:
 - `vllm`, `vllm_embedding` → nur bei eigenem GPU-Server, sonst entfernen (externer API-Anbieter reicht über `.env`)
-- Mattermost → nur wenn Team-Chat gewünscht (Kunden-KI/Kunden-KI hat keins)
+- Mattermost → nur wenn Team-Chat gewünscht
 - Ports falls nötig anpassen
 - `portainer`, `dozzle`, `beszel` / `beszel-agent` → optional
 
@@ -240,19 +233,18 @@ Nach dem ersten Login: Admin-UI → Konfiguration (`/admin/config`):
 - [ ] Native Berichts-Module: gewünschte Feature-Flags/Empfänger in `.env` gesetzt, per `POST /api/admin/jobs/:name/run` getestet
 - [ ] Paperless: Tags in Paperless anlegen (Archiv durchsuchen aktiviert)
 - [ ] Mailserver: DNS-Records prüfen, DKIM eintragen
-- [ ] Backup-Script einrichten und testen (`setup/backup.sh`/`setup/restore.sh`, externer Backup-Speicher — eigener SSH-Key + eigener Unterordner je Instanz, siehe [`docs/Restore-Anleitung.md`](Restore-Anleitung.md))
+- [ ] Backup einrichten und testen (Vorlagen `setup/backup.example.sh`, `setup/restore.example.sh`, `setup/backup.conf.example` kopieren und anpassen; eigener SSH-Key + eigener Unterordner je Instanz, siehe [`Restore-Anleitung.md`](Restore-Anleitung.md))
 - [ ] Uptime Kuma konfigurieren
 
 ---
 
-## 4. Instanz-Übersicht
+## 4. Referenz und abgeleitete Instanzen
 
-| Instanz | Hoster | Domain | Modell | Status |
-|---|---|---|---|---|
-| FreiKI | IONOS VPS | app.freiki.com | Qwen3-32B via DeepInfra API | produktiv / Demo (modularisierter Code) |
-| KorKI | IONOS VPS (GPU) | ki.beispiel.de | Qwen3.8-27B-AWQ via lokales vLLM | produktiv (Diakonie Kork) |
-| Kunden-KI / Kunden-KI | IONOS VPS | ki.beispiel.de | Mistral API (mistral-medium-latest) | produktiv (Kundeneinrichtung) |
+| Instanz | Modell | Anmerkung |
+|---|---|---|
+| FreiKI | Qwen3-32B via DeepInfra API | Referenzimplementierung und Demo (app.freiki.com), modularisierter Code |
+| Abgeleitete Instanz (Beispiel KorKI, Diakonie Kork) | Qwen3.8-27B-AWQ via lokales vLLM (eigene GPU) | produktiv, eigenes Repository, startet als Kopie des FreiKI-Stands |
 
 ---
 
-*Bei Fragen: admin@freiki.com*
+*Fragen und Support: admin@freiki.com*

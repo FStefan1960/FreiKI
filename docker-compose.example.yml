@@ -439,7 +439,7 @@ services:
     environment:
       - SWAGGER_JSON=/spec/openapi.yaml
     ports:
-      - "203.0.113.9:3008:8080"
+      - "127.0.0.1:3008:8080"
     networks:
       - ai_network
 

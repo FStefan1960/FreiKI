@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Interaktiver Wizard für eine neue FreiKI/KorKI/Kunden-KI-Instanz.
+# Interaktiver Wizard für eine neue FreiKI/KorKI-Instanz.
 # Automatisiert die mechanischen Teile aus docs/Neue-Instanz-Setup.md (Schritte 2, 4, 5, 7-9).
 # Voraussetzung: Repo bereits geklont (Schritt 1), im Repo-Root ausführen.
 #

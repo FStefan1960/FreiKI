@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Füllt das Diakonie-Kork-PPTX-Template mit Folien aus JSON (passendes Layout wird
+"""Füllt ein PPTX-Template (mitgeliefert: FreiKIBasis.pptx) mit Folien aus JSON (passendes Layout wird
 anhand der Platzhalter-Struktur gesucht, nicht anhand des Layout-Namens, siehe
 find_content_layout()/find_title_only_layout()). Wird von PptxExportService.js als
 Kindprozess aufgerufen: argv[1] = Pfad zur Eingabe-JSON, argv[2] = Zielpfad für die

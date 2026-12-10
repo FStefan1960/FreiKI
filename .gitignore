@@ -75,3 +75,4 @@ dist/
 freiki-ui/public/VERSION
 *.bak
 *_old
+setup/backup.conf

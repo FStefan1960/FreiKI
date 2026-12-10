@@ -41,12 +41,12 @@ anbieten** (Abschnitt 13 AGPLv3). Installation, Branding, Hosting und Support bl
 unabhängig davon Dienstleistungen, die separat vertraglich geregelt werden können.
 
 **Repo-Struktur:** `github.com/FStefan1960/FreiKI` ist die Mutterinstanz und seit 12.07.2026
-öffentlich — das ist das für §13 AGPLv3 maßgebliche Quellcode-Repository. `KorKI` und `Kunden-KI`
+öffentlich — das ist das für §13 AGPLv3 maßgebliche Quellcode-Repository. Abgeleitete Instanzen (z. B. `KorKI`)
 sind davon abgeleitete, private Kundeninstanzen mit eigenem Branding/eigener Konfiguration;
-ihre Repos bleiben privat. Der App-Footer aller drei Instanzen verlinkt einheitlich auf das
+ihre Repos bleiben privat. Der App-Footer aller Instanzen verlinkt einheitlich auf das
 öffentliche FreiKI-Repo. Jede Kundeninstanz startet als Kopie des FreiKI-Stands und wird dem
 Betreiber laut Übergabecheckliste (Punkt 2) direkt vollständig übergeben — instanzspezifische
-Anpassungen (z. B. `freiki-ui/public/index.html`, bewusst in keinem der drei Repos versioniert)
+Anpassungen (z. B. `freiki-ui/public/index.html`, bewusst in keinem der Repos versioniert)
 gehen damit ohnehin an den Betreiber, unabhängig vom Footer-Link. Kein offenes Restrisiko.
 
 ## Vor einer Kundenübergabe noch zu entscheiden

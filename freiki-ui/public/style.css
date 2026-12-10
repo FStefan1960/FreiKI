@@ -107,7 +107,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   /* --fk-primary/-hover/-active/--fk-navy bewusst NICHT hier ueberschrieben: die sind
-     Marken-Tokens, die /brand.css pro Instanz (FreiKI/KorKI/Kunden-KI) auf :root setzt.
+     Marken-Tokens, die /brand.css pro Instanz (FreiKI/KorKI) auf :root setzt.
      Ein Override hier haette wegen hoeherer Selektor-Spezifitaet Vorrang vor brand.css
      und wuerde die Markenfarbe im Dark Mode durch eine feste Farbe ersetzen.
      --fk-primary-text dagegen wird hier bewusst ueberschrieben: color-mix() hellt

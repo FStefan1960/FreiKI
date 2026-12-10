@@ -37,7 +37,7 @@ const config = {
 
   // PPTX-Vorlagen-Export (siehe PptxTemplateService.js) - Kindprozess ruft python-pptx auf.
   PYTHON_BIN: process.env.PYTHON_BIN || 'python3',
-  PPTX_TEMPLATE_PATH: process.env.PPTX_TEMPLATE_PATH || path.join(APP_ROOT, 'assets', 'pptx-templates', 'DiakonieKorkBasis.pptx'),
+  PPTX_TEMPLATE_PATH: process.env.PPTX_TEMPLATE_PATH || path.join(APP_ROOT, 'assets', 'pptx-templates', 'FreiKIBasis.pptx'),
 
   SEARXNG_URL: process.env.SEARXNG_URL || 'http://searxng:8080',
   // Interner Trigger-Endpunkt des egress-summary-Containers (siehe jobs/egressReport.js) -

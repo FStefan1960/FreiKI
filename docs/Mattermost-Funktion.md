@@ -48,9 +48,8 @@ Der Slash-Command in Mattermost selbst (System Console → Integrations → Slas
 **Technische Umsetzung:**
 - Bot-Konto `freiki` in Mattermost angelegt (System Console → Integrations → Bot Accounts, Team Edition)
 - Bot dem Team hinzugefügt via API (`POST /api/v4/teams/{id}/members`)
-- Outgoing Webhook eingerichtet: Trigger Word `@freiki`, Callback `https://n8n.freiki.com/webhook/freiki-bot-mention`
-- n8n-Workflow `FreiKI @mention Handler` (`n8n-freiki-mention-workflow.json`): Webhook antwortet sofort mit 200, ruft `/api/bot-chat` auf, postet Antwort per Bot-Token (`BOT_BEARER_TOKEN`) via `POST /api/v4/posts` in denselben Kanal
-- Bot-Token in n8n direkt im HTTP-Request-Node hinterlegt (nicht in `.env`, da n8n-intern)
+- Outgoing Webhook eingerichtet: Trigger Word `@freiki`, Callback an die FreiKI-Instanz (native Node.js-Jobs in `freiki-ui/src/jobs/`; die frühere n8n-Anbindung entfällt)
+- Der Bot antwortet über `/api/bot-chat` und postet die Antwort per Bot-Token (`BOT_BEARER_TOKEN`) via `POST /api/v4/posts` in denselben Kanal
 
 ## E-Mail-Benachrichtigungen
 

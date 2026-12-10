@@ -15,7 +15,7 @@ API_KEY    = os.getenv("IMAGE_GEN_API_KEY", "")
 
 # Die rechtlich vorgeschriebene KI-Kennzeichnung (Art. 50 EU AI Act) wird NICHT hier
 # eingefuegt, sondern zentral in FreiKI-uis ChatService.js (handleImageGenMode), damit
-# FreiKI/KorKI/Kunden-KI unabhaengig von der Bildquelle (dieser lokale Server oder DeepInfra)
+# FreiKI/KorKI unabhaengig von der Bildquelle (dieser lokale Server oder DeepInfra)
 # denselben, verlaesslichen Weg nutzen.
 
 # CPU-Offload statt dauerhaft .to("cuda"): im Leerlauf bleibt VRAM fuer vLLM frei,
@@ -39,9 +39,9 @@ class GenerateRequest(BaseModel):
     guidance_scale: float = float(os.getenv("IMAGE_GEN_GUIDANCE", "0.0"))
 
 # Response im selben Format wie DeepInfras OpenAI-kompatible Images-API
-# (https://api.deepinfra.com/v1/openai/images/generations), damit FreiKI/KorKI/Kunden-KI
+# (https://api.deepinfra.com/v1/openai/images/generations), damit FreiKI/KorKI
 # denselben ChatService-Code nutzen koennen, egal ob lokal (KorKI-GPU) oder per DeepInfra
-# (FreiKI/Kunden-KI) generiert wird.
+# (FreiKI) generiert wird.
 @app.post("/generate")
 def generate(req: GenerateRequest, authorization: str = Header(default="")):
     if API_KEY and authorization != f"Bearer {API_KEY}":

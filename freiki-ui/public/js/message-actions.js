@@ -150,8 +150,8 @@ async function loadPptxTemplateOptions() {
     select.appendChild(genericOpt);
     if ([...select.options].some(o => o.value === previous)) {
       select.value = previous;
-    } else if ([...select.options].some(o => o.value === 'diakonie-kork-standard')) {
-      select.value = 'diakonie-kork-standard';
+    } else if ([...select.options].some(o => o.value === 'freiki-standard')) {
+      select.value = 'freiki-standard';
     }
   } catch (e) {
     console.warn('Vorlagenliste konnte nicht geladen werden, nutze Standardauswahl:', e.message);

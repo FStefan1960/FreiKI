@@ -54,7 +54,7 @@ async function sendBgtWelcomeMail(to, firstName = '', lastName = '') {
 
 // Gesucht in der App-Wurzel (Docker-Image = freiki-ui/) und – falls das Repo daneben
 // gemountet ist – unter ../docs/. Bindestrich und Unterstrich, weil die Quellen in docs/
-// mit Bindestrich liegen (KorKI-Benutzerhandbuch.pdf). Auch von brandRoutes.js genutzt,
+// mit Bindestrich liegen (<AppName>-Benutzerhandbuch.pdf). Auch von brandRoutes.js genutzt,
 // um dieselbe Datei als Download anzubieten (Link im Header der Hilfe-Bubble).
 function findHandbuchPath(name) {
   return [

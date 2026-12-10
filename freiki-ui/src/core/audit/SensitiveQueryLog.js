@@ -74,8 +74,7 @@ const REPORT_HOUR_BERLIN = 7; // Uhrzeit (Europe/Berlin), zu der der Tagesberich
 let lastReportSentDate = null; // 'YYYY-MM-DD' (Europe/Berlin) -- verhindert Mehrfachversand am selben Tag
 
 // Stündlicher Check statt exaktem Cron-Zeitpunkt -- ein fester Zeitpunkt-Trigger hat sich bei
-// n8n in diesem Projekt schon als unzuverlässig erwiesen (siehe MEMORY
-// feedback_n8n_workflow_testing). Ein Stunden-Fenster + Datums-Merker ist robuster gegen
+// n8n in diesem Projekt schon als unzuverlässig erwiesen. Ein Stunden-Fenster + Datums-Merker ist robuster gegen
 // Container-Neustarts und leichte Zeitverschiebungen.
 async function checkAndSendDailyReport() {
   const now = new Date();

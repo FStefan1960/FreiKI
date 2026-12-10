@@ -1,7 +1,5 @@
-// Ersatz für drei n8n-Workflows (FreiKI Paperless Tags synchronisieren, Paperless -> FreiKI
-// Sync, Paperless KI-Tagging) — Logik 1:1 aus den live auf dem FreiKI-n8n laufenden Workflows
-// übernommen (per SQL aus workflow_entity gelesen, siehe
-// [[feedback_n8n_workflows_server_ist_wahrheit]]). Analog zu KorKIs paperless-sync/, hier ohne
+// Ersatz für drei frühere n8n-Workflows (Paperless-Tags synchronisieren, Paperless -> FreiKI
+// Sync, Paperless KI-Tagging). Analog zu KorKIs paperless-sync/, hier ohne
 // "oh-"-Tag-Präfixe (die gibt es nur bei KorKI) und mit Mattermost-Report (bei FreiKI noch aktiv
 // genutzt, bei KorKI inzwischen abgeschaltet).
 

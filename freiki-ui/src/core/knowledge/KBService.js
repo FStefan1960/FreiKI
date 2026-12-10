@@ -124,7 +124,7 @@ async function ingestText(bereich, text, source, sourceUrl, opts = {}) {
 const WISSEN_MAX_DISTANCE = 0.45;
 // Strenger als WISSEN_MAX_DISTANCE: gilt nur für die Ein-Bereich-Suche (Standardfall seit
 // 2026-08-31, siehe retrieveWissenChunksMulti). Ein kleiner, thematisch enger Bereich (z.B.
-// Fachbereich, 13 Dokumente) lieferte bei 0.45 auch für fachfremde Fragen (z.B.
+// ein Fachbereich mit 13 Dokumenten) lieferte bei 0.45 auch für fachfremde Fragen (z.B.
 // Verkehrsregeln) noch "Treffer" (Distanz 0.33-0.36) - inhaltlich falscher Kontext für die KI.
 // Die bereichsübergreifende Suche (searchAllAreas=true) bleibt bei 0.45, da dort ein echter
 // Treffer aus einem anderen Bereich gegen mehr Konkurrenz antritt und die lockerere Schwelle
@@ -318,7 +318,7 @@ const WISSEN_CURRENT_AREA_BOOST = 0.08;
 // Checkbox "Weitere Wissensbereiche mit durchsuchen" gezielt zu. Ohne diese Begrenzung fächerte
 // jede Wissen-Anfrage über alle (bei KorKI 29) Bereiche sequenziell auf einer einzigen gepoolten
 // Connection auf - führte am 2026-08-31 zu einem ~2min App-Ausfall, ausgelöst vom internen
-// w_hilfe-Health-Check (siehe [[project_korki_wissen_search_perf_2026-08-31]]).
+// w_hilfe-Health-Check.
 async function retrieveWissenChunksMulti(allowedAreaKeys, queryText, { limit = 10, maxDistance = WISSEN_MAX_DISTANCE, preferredAreaKey = null, searchAllAreas = false } = {}) {
   if (!searchAllAreas && preferredAreaKey && kbAreas.getTable(preferredAreaKey)) {
     return retrieveWissenChunks(preferredAreaKey, queryText, limit, WISSEN_SINGLE_AREA_MAX_DISTANCE);

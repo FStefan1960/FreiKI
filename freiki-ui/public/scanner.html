@@ -521,7 +521,7 @@
   // Eigenes Präfix für intern aufgeklebte Codes (z.B. Bedienungsanleitungen, Pflegehinweise),
   // die auf ein Paperless-Dokument dieser Instanz verweisen - kollidiert nicht mit EAN/Code39/
   // etc., da diese rein numerisch sind, und ist bewusst instanzunabhängig gehalten (identischer
-  // Code auf FreiKI/KorKI/Kunden-KI), damit ein Aufkleber nicht den Namen einer fremden Instanz trägt.
+  // Code auf FreiKI/KorKI), damit ein Aufkleber nicht den Namen einer fremden Instanz trägt.
   const APPDOC_RE = /^APPDOC:(\d+)$/i;
 
   // Erkennt Aktionen direkt aus Inhalt/Format, unabhängig vom LLM - deckt die Fälle ab, bei

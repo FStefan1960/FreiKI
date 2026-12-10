@@ -1,0 +1,54 @@
+# Konfiguration für setup/backup.sh und setup/restore.sh
+# Kopieren nach setup/backup.conf und anpassen. backup.conf gehört NICHT ins Repository
+# (steht in .gitignore). Es sind keine Passwörter nötig: der Zugriff auf den Backup-Speicher
+# läuft per SSH-Key.
+
+# --- Lokale Pfade ---
+STACK_DIR="$HOME/freiki-package"          # Verzeichnis mit docker-compose.yml und .env
+BACKUP_ROOT="$HOME/backups"               # temporäres Arbeitsverzeichnis (genug freier Platz nötig)
+LOG_FILE="$HOME/freiki-backup.log"
+MAX_BACKUPS=7                             # Anzahl aufbewahrter Generationen auf dem Backup-Speicher
+
+# --- Backup-Speicher (SFTP + rsync über SSH) ---
+BACKUP_USER="backup-user"                 # Benutzer beim Backup-Anbieter
+BACKUP_SFTP_HOST="sftp.example.org"
+BACKUP_RSYNC_HOST="rsync.example.org"     # oft identisch zum SFTP-Host
+BACKUP_REMOTE_DIR="backups/freiki"        # eigener Unterordner je Instanz
+BACKUP_KEY="$HOME/.ssh/backup_key"        # dedizierter SSH-Key nur für dieses Backup
+
+# --- Verschlüsselung (GPG, Public-Key-Verfahren) ---
+# Den öffentlichen Schlüssel auf dem Server importieren (gpg --import public.asc).
+# Der PRIVATE Schlüssel gehört nie auf den Server, sondern an einen sicheren Ort.
+GPG_RECIPIENT="HIER-FINGERPRINT-DES-OEFFENTLICHEN-SCHLUESSELS"
+
+# --- Benachrichtigung bei Fehlern ---
+NOTIFY_EMAIL="admin@example.org"
+SMTP_HELO_HOSTNAME="mail.example.org"     # EHLO-Name beim Mailversand (FQDN, sonst lehnen manche Server ab)
+
+# --- Datenbank ---
+POSTGRES_CONTAINER="PostgreSQL"           # Containername aus docker-compose.yml
+
+# --- Docker-Volumes (Namen wie `docker volume ls`; an Ihren Compose-Stack anpassen) ---
+# Modell-Caches (Whisper, vLLM, Embedding) bewusst weglassen: neu herunterladbar, keine Nutzerdaten.
+BACKUP_VOLUMES=(
+  freiki-package_caddy_config
+  freiki-package_caddy_data
+  freiki-package_postgres_data
+  freiki-package_paperless_data
+  freiki-package_paperless_media
+  freiki-package_paperless_export
+  freiki-package_paperless_consume
+  freiki-package_paperless_redis
+  freiki-package_mail_config
+  freiki-package_mail_data
+  freiki-package_mail_logs
+  freiki-package_mail_state
+  freiki-package_mattermost_config
+  freiki-package_mattermost_data
+  freiki-package_mattermost_logs
+  freiki-package_mattermost_plugins
+  freiki-package_mattermost_client_plugins
+  freiki-package_kuma_data
+  freiki-package_portainer_data
+  freiki-package_beszel_data
+)

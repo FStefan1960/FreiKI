@@ -70,7 +70,7 @@ router.get('/benutzerhandbuch.pdf', (_req, res) => {
 
 // Dynamisch: Cache-Name + Assets richten sich nach der aktuellen Marke (Name, Logo, swVersion).
 // (Im Original-server.js gab es hierfür zwei "/sw.js"-Routen, eine davon toter Code durch
-// Doppelregistrierung – am 2026-07-05 auf FreiKI/KorKI/Kunden-KI/Kunden-KI einheitlich gefixt.)
+// Doppelregistrierung – am 2026-07-05 auf FreiKI/KorKI einheitlich gefixt.)
 router.get('/sw.js', (_req, res) => {
   const brand = getBrandConfig();
   const cacheName = `${brand.name.toLowerCase().replace(/\s+/g, '-')}-v${brand.swVersion}`;

@@ -65,12 +65,13 @@ router.post('/api/export-pptx', asyncHandler(async (req, res) => {
     return res.send(await markdownToPptxBuffer(text));
   }
 
-  // "diakonie-kork-standard" (Admin-Upload) ist der eigentliche Standard - "diakonie-kork"
-  // bleibt als letzter Rueckfall, falls die hochgeladene Vorlage mal geloescht wird (die
-  // fest einprogrammierte existiert immer, siehe TEMPLATES in PptxTemplateService.js).
+  // "freiki-standard" (Admin-Upload einer eigenen Vorlage) ist, falls vorhanden, der
+  // Standard - "freiki" (mitgelieferte Basisvorlage) bleibt als letzter Rueckfall, falls
+  // die hochgeladene Vorlage mal geloescht wird oder ein unbekannter Key ankommt (die fest
+  // einprogrammierte existiert immer, siehe TEMPLATES in PptxTemplateService.js).
   const templateEntry = (await resolveTemplateEntry(template))
-    || (await resolveTemplateEntry('diakonie-kork-standard'))
-    || (await resolveTemplateEntry('diakonie-kork'));
+    || (await resolveTemplateEntry('freiki-standard'))
+    || (await resolveTemplateEntry('freiki'));
   const slides = markdownToSlideData(text);
   let titleImagePath = null;
   if (includeImage) {
