@@ -5,6 +5,7 @@ const { fetchWithTimeout } = require('../../shared/utils/text');
 const { normArea } = require('../../shared/utils/text');
 const { getEmbeddings } = require('./EmbeddingService');
 const kbAreas = require('./KBAreaRepository');
+const { findSimilarSources, groupSimilar } = require('./SourceSimilarity');
 const { THINKING_KWARGS } = require('../chat/ThinkingConfig');
 
 const CHUNK_SIZE = 800;
@@ -41,6 +42,7 @@ function chunkText(text, source) {
 }
 
 async function insertChunks(table, chunks, sourceUrl) {
+  const ingestedAt = new Date().toISOString();
   const client = await pool.connect();
   let inserted = 0;
   try {
@@ -51,7 +53,7 @@ async function insertChunks(table, chunks, sourceUrl) {
       for (let j = 0; j < batch.length; j++) {
         const chunk = batch[j];
         const vecStr = '[' + embeddings[j].join(',') + ']';
-        const meta = JSON.stringify({ source: chunk.source, source_url: sourceUrl || null });
+        const meta = JSON.stringify({ source: chunk.source, source_url: sourceUrl || null, ingested_at: ingestedAt });
         await client.query(
           `INSERT INTO ${table} (id,"pageContent",metadata,embedding) VALUES (gen_random_uuid(),$1,$2,$3::vector)`,
           [chunk.content, meta, vecStr]
@@ -99,12 +101,15 @@ async function listSources(bereich) {
   const { rows } = await pool.query(
     `SELECT metadata->>'source' AS source,
             max(metadata->>'source_url') AS source_url,
+            min(metadata->>'ingested_at') AS added_at,
             count(*)::int AS chunks
      FROM ${table}
      GROUP BY metadata->>'source'
      ORDER BY lower(metadata->>'source')`
   );
-  return rows;
+  // Mögliche Altfassungen kennzeichnen (z.B. "Konzept_v1" neben "Konzept_v2"), siehe SourceSimilarity.js
+  const similar = groupSimilar(rows.map(r => r.source).filter(Boolean));
+  return rows.map(r => ({ ...r, similar: similar.get(r.source) || [] }));
 }
 
 async function ingestText(bereich, text, source, sourceUrl, opts = {}) {
@@ -112,12 +117,21 @@ async function ingestText(bereich, text, source, sourceUrl, opts = {}) {
   if (!table) throw Object.assign(new Error('Unbekannter Bereich: ' + bereich), { status: 400 });
   const src = source || 'Paperless-Dokument';
   let deleted = 0;
+  // Vorab prüfen, ob schon ein Dokument mit ähnlichem, aber nicht identischem Namen existiert
+  // (identische Namen werden mit replace ohnehin ersetzt). Nur Hinweis, nichts wird verändert.
+  let similar = [];
+  try {
+    const { rows } = await pool.query(`SELECT DISTINCT metadata->>'source' AS source FROM ${table}`);
+    similar = findSimilarSources(src, rows.map(r => r.source));
+  } catch (e) {
+    console.error('Ähnlichkeitsprüfung fehlgeschlagen:', e.message);
+  }
   if (opts.replace) {
     deleted = (await deleteBySource(bereich, src)).deleted;
   }
   const chunks = chunkText(text, src);
   const inserted = await insertChunks(table, chunks, sourceUrl);
-  return { inserted, chunks: chunks.length, deleted };
+  return { inserted, chunks: chunks.length, deleted, similar };
 }
 
 // Cosine-Distanz-Schwelle: schwächere Treffer nicht in den Kontext legen.

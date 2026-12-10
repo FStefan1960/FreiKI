@@ -111,6 +111,12 @@ async function runRagSync() {
         body: JSON.stringify({ bereich, text: doc.content || '', source: doc.title, source_url, replace: true }),
       });
       if (!ingestRes.ok) throw new Error(`kb-ingest-text -> ${ingestRes.status} ${await ingestRes.text()}`);
+      // Hinweis: gibt es schon ein Dokument mit ähnlichem, aber nicht identischem Namen (z.B. Testdatei_v1
+      // neben Testdatei_v2), wurde NICHTS ersetzt - beide Fassungen stehen jetzt im Wissen.
+      const ingestJson = await ingestRes.json().catch(() => ({}));
+      if (Array.isArray(ingestJson.similar) && ingestJson.similar.length) {
+        log('rag-sync', `WARNUNG: "${doc.title}" (Bereich "${bereich}") hat einen ähnlichen Namen wie bereits vorhandene Dokumente: ${ingestJson.similar.map((x) => `"${x}"`).join(', ')}. Es wurde nichts ersetzt - ggf. die alte Fassung in der Wissen-Verwaltung löschen.`);
+      }
 
       await paperlessFetch(`/api/documents/${doc.id}/`, { method: 'PATCH', body: JSON.stringify({ tags: newTags }) });
       synced++;

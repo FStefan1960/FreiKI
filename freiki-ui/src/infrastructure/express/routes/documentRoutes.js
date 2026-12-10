@@ -9,6 +9,9 @@ const { normArea } = require('../../../shared/utils/text');
 const { uploadKB } = require('../../../infrastructure/storage/FileStorage');
 const kbAreas = require('../../../core/knowledge/KBAreaRepository');
 const kb = require('../../../core/knowledge/KBService');
+const Paperless = require('../../../core/integrations/PaperlessService');
+const { buildArchiveRows, summarize } = require('../../../core/knowledge/ArchiveList');
+const { getBrandConfig } = require('../../../shared/config/BrandConfig');
 const documents = require('../../../core/documents/DocumentService');
 const { textToDocxBuffer } = require('../../../core/documents/DocxExportService');
 const { markdownToSlideData, buildTitleImagePrompt, markdownToPptxBuffer, buildClosingSlide } = require('../../../core/documents/PptxExportService');
@@ -152,6 +155,24 @@ router.get('/api/kb-documents', asyncHandler(async (req, res) => {
     res.json({ documents: docs });
   } catch (e) {
     res.status(e.status || 500).json({ error: e.status ? e.message : 'Laden fehlgeschlagen: ' + e.message });
+  }
+}));
+
+// Manager/Admin: alle Paperless-Dokumente mit dem Bereichs-Tag samt Metadaten und Wissensstatus
+// (im Wissen / wartet auf Übernahme / nicht im Wissen). Nur lesend; gleiche Rechte wie kb-documents.
+router.get('/api/kb-archive', asyncHandler(async (req, res) => {
+  const bereich = (req.query.bereich || '').toLowerCase().trim();
+  if (!assertKbWriteAccess(req, res, bereich)) return;
+  try {
+    const [pl, sources] = await Promise.all([Paperless.listDocumentsByArea(bereich), kb.listSources(bereich)]);
+    const rows = buildArchiveRows(pl.docs, {
+      tagNameById: pl.tagNameById, correspondentById: pl.correspondentById, typeById: pl.typeById,
+      kbSources: sources, paperlessUrl: getBrandConfig().paperlessUrl || '',
+    });
+    res.json({ documents: rows, summary: summarize(rows), tag_found: pl.tagFound, truncated: !!pl.truncated });
+  } catch (e) {
+    console.error('kb-archive Fehler:', e.message);
+    res.status(e.status || 502).json({ error: e.status ? e.message : 'Archiv (Paperless) nicht erreichbar: ' + e.message });
   }
 }));
 

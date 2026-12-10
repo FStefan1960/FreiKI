@@ -52,6 +52,39 @@ async function getMeta() {
   };
 }
 
+// Alle Dokumente, die einen Tag des Bereichs tragen (siehe ArchiveList.areaTagIds), samt der
+// Nachschlage-Tabellen für Tags/Absender/Typen. Für die Wissen-Verwaltung (Manager/Admin).
+async function listDocumentsByArea(areaKey) {
+  const { areaTagIds } = require('../knowledge/ArchiveList');
+  const MAX_PAGES = 20; // 2000 Einträge je Abruf
+  let truncated = false;
+  const getAll = async (path) => {
+    const out = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const sep = path.includes('?') ? '&' : '?';
+      const r = await fetch(`${config.PAPERLESS_INTERNAL_URL}${path}${sep}page_size=100&page=${page}`, { headers: authHeader() });
+      if (!r.ok) throw new Error(`Paperless ${path} -> ${r.status}`);
+      const data = await r.json();
+      out.push(...(data.results || []));
+      if (!data.next) break;
+      if (page === MAX_PAGES) truncated = true;
+    }
+    return out;
+  };
+  const tags = await getAll('/api/tags/');
+  const ids = areaTagIds(tags, areaKey, config.PAPERLESS_AREA_TAG_PREFIXES);
+  const [corr, types] = await Promise.all([getAll('/api/correspondents/'), getAll('/api/document_types/')]);
+  const docs = ids.length ? await getAll(`/api/documents/?tags__id__in=${ids.join(',')}&ordering=-added`) : [];
+  return {
+    docs,
+    tagFound: ids.length > 0,
+    truncated,
+    tagNameById: new Map(tags.map(t => [t.id, t.name])),
+    correspondentById: new Map(corr.map(c => [c.id, c.name])),
+    typeById: new Map(types.map(t => [t.id, t.name])),
+  };
+}
+
 async function getDocument(id) {
   const plRes = await fetch(`${config.PAPERLESS_INTERNAL_URL}/api/documents/${id}/`, { headers: authHeader() });
   if (!plRes.ok) return null;
@@ -127,4 +160,4 @@ async function quickSearch(query, { limit = 10 } = {}) {
   return plData.results || [];
 }
 
-module.exports = { getMeta, getDocument, downloadDocument, searchDocuments, quickSearch };
+module.exports = { getMeta, getDocument, downloadDocument, searchDocuments, quickSearch, listDocumentsByArea };

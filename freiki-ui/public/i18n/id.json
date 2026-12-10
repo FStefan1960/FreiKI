@@ -36,6 +36,7 @@
   "sidebar.account_menu": "Menu akun",
   "sidebar.logout": "Keluar",
   "account_menu.feedback": "Masukan & saran",
+  "account_menu.manage_knowledge": "Kelola pengetahuan",
   "account_menu.change_password": "Ubah kata sandi",
   "account_menu.security": "Keamanan: 2FA / Kunci akses",
   "account_menu.change_response_language": "Ubah bahasa jawaban",
