@@ -55,9 +55,9 @@ describe('AuthService.login (kritischer Auth-Pfad, per Fake-Repository statt ech
     assert.deepStrictEqual(result, { error: 'invalid' });
   });
 
-  it('sollte gesperrte Nutzer mit invalid ablehnen, auch bei korrektem Passwort', async () => {
-    const result = await login('suspendeduser', 'whatever');
-    assert.deepStrictEqual(result, { error: 'invalid' });
+  it('sollte gesperrte Nutzer nur bei korrektem Passwort als gesperrt melden', async () => {
+    assert.deepStrictEqual(await login('suspendeduser', 'whatever'), { error: 'suspended' });
+    assert.deepStrictEqual(await login('suspendeduser', 'falsch'), { error: 'invalid' });
   });
 
   it('sollte falsches Passwort mit invalid ablehnen', async () => {

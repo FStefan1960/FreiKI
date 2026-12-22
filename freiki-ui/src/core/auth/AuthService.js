@@ -32,9 +32,12 @@ function breakingNewsPayload(u) {
 
 async function login(username, password) {
   const u = await users.findByUsername(username);
-  if (!u || u.suspended) return { error: 'invalid' };
+  if (!u) return { error: 'invalid' };
+  if (u.suspended && u.pending_approval) return { error: 'invalid' };
   const ok = await bcrypt.compare(password, u.password_hash || '');
   if (!ok) return { error: 'invalid' };
+  // Gesperrt (Testzeitraum abgelaufen): erst nach korrektem Passwort melden, damit keine Konten erraten werden können.
+  if (u.suspended) return { error: 'suspended' };
 
   if (u.totp_enabled) {
     const hasPasskeys = (await webauthnCreds.countByUser(u.id)) > 0;

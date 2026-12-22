@@ -39,6 +39,10 @@ router.post('/api/login', loginLimiter, asyncHandler(async (req, res) => {
     if (result.error) {
       // IP nicht loggen – Rate Limiting schützt bereits vor Brute-Force
       console.warn(`Login fehlgeschlagen: "${username}"`);
+      if (result.error === 'suspended') {
+        const { supportEmail } = getBrandConfig();
+        return res.status(403).json({ error: `Der Testzeitraum ist abgelaufen. Bitte melden Sie sich ${supportEmail ? `unter ${supportEmail}` : 'bei der Administration'}.` });
+      }
       return res.status(401).json({ error: 'Ungültige Anmeldedaten' });
     }
     if (result.token) setSessionCookie(res, result.token);
