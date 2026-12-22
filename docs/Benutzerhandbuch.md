@@ -243,7 +243,6 @@ Der Tab **Extras** erscheint nur, wenn Ihre Instanz Zusatzangebote hinterlegt ha
 
 | Extra | Inhalt |
 |---|---|
-| **Tageslosung** | Losung, Lehrtext und Gedanke des Tages |
 | **Piktogramme** | Suche in der ARASAAC-Bibliothek (über 12 000 freie Bildkarten, Lizenz CC BY-NC-SA). Die Bilder werden über FreiKI ausgeliefert. |
 | **Bild verbessern** | Foto im Browser aufhellen, Farbstich entfernen, Kontrast und Schärfe verbessern; Voreinstellungen „Folie / Dokument“ und „Foto (dezent)“, Vorher-Nachher-Regler, Speichern als JPEG (ohne Aufnahmeort und Kamera-Daten). Das Foto wird **nicht hochgeladen**, es wird nichts im Bild neu gezeichnet – Text auf Folien bleibt unverändert. Mit dem Knopf „Weiter mit KI-Bearbeitung“ geht das Bild an das nächste Extra. |
 | **Bild mit KI bearbeiten** | Foto hochladen, per Anweisung ändern lassen (z. B. „Warme, freundliche Atmosphäre“), Vergleich mit dem Original. Die KI zeichnet Bildteile neu und verändert dabei auch Schrift und Gesichter – für Folien und Dokumente „Bild verbessern“ nutzen. Das Ergebnis trägt die Pille **„AI MODIFIED“** und die unsichtbare Herkunftsangabe. ⚠️ Auf diesem Testserver ohne GPU ist die Funktion nur als **Vorführung** sichtbar (Hinweis statt Funktion, die Beispielansicht zeigt das Kennzeichen); auf Instanzen mit GPU läuft sie vollständig auf dem eigenen Server. |

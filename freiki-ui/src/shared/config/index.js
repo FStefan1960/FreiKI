@@ -78,9 +78,6 @@ const config = {
   // Amtlicher Gemeindeschlüssel (AGS) der Region, siehe warnung.bund.de API-Dokumentation.
   NINA_WARN_AGS: process.env.NINA_WARN_AGS || '',
   NINA_WARN_RECIPIENTS: (process.env.NINA_WARN_RECIPIENTS || '').split(',').map(s => s.trim()).filter(Boolean),
-  // Zielgruppen-Beschreibung für den LLM-Gedanken der Tageslosung, z.B. eine diakonische
-  // Einrichtung mit eigenem Alltagsbezug. Leer = generischer Default (siehe tageslosung.js).
-  TAGESLOSUNG_AUDIENCE: process.env.TAGESLOSUNG_AUDIENCE || '',
 
   APP_URL: process.env.APP_URL || 'http://localhost:3000',
 

@@ -210,7 +210,7 @@ Jede Datei in `public/extras/` erzeugt einen Eintrag im Tab **Extras**. Sofort a
 |---|---|
 | `key` | eindeutiger Schlüssel, taucht z. B. in Logs/Tracking wieder auf |
 | `title` / `icon` / `desc` | Anzeige im Menü |
-| `api` | Extra lädt Inhalt server-seitig über diesen Endpunkt (z. B. Tageslosung) |
+| `api` | Extra lädt Inhalt server-seitig über diesen Endpunkt (z. B. Medienspiegel) |
 | `panel` + `external: true` | Extra ist eine eigenständige Seite (`public/<panel>`), die – wie bei `literatur-metasuche.html` – auch direkt mit externen Diensten spricht, ohne Server-Proxy |
 | `roles` | optional: Array erlaubter Rollen; ohne dieses Feld für alle sichtbar (serverseitig durchgesetzt in `/api/extras`, nicht nur im Frontend) |
 
@@ -597,7 +597,6 @@ Alle Workflows laufen als native Node.js-Jobs in `freiki-ui/src/jobs/`, gestarte
 | `workflowHealthCheck.js` | Prüft die Job-Registry: Mail an alle Admins bei überfälligem oder fehlgeschlagenem Job |
 | `vllmTelegramMonitor.js` | vLLM-Down/Up-Alert per Telegram, braucht `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` in `.env`, sonst inaktiv |
 | `gpuMetricsReport.js` | GPU-Momentaufnahme für den Tagesbericht (läuft auf Instanzen ohne lokales vLLM leer durch) |
-| `tageslosung.js` | Tageslosung-Extra, mehrsprachig |
 | `medienspiegel.js` / `gesellschaftstrends.js` | Content-Extras, instanzspezifisch |
 | `wetterwarnungen.js` / `ninaWarnungen.js` | DWD-/Katastrophenschutz-Warnungen → Mattermost |
 | `sicherheitslage.js` | IT-Sicherheitslage-Extra |

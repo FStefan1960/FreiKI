@@ -4,7 +4,6 @@
 // n8n-Cron-Ausdrücken, nicht immer den (teils veralteten) menschenlesbaren Node-Namen dort.
 const { scheduleDaily, scheduleHourly, scheduleEvery, scheduleWeekly } = require('./scheduler');
 const workflowHealthCheck = require('./workflowHealthCheck');
-const tageslosung = require('./tageslosung');
 const wetterwarnungen = require('./wetterwarnungen');
 const ninaWarnungen = require('./ninaWarnungen');
 const sicherheitslage = require('./sicherheitslage');
@@ -21,7 +20,6 @@ const gesellschaftstrends = require('./gesellschaftstrends');
 
 function startJobs() {
   scheduleDaily('workflowHealthCheck', 7, 0, workflowHealthCheck.run);
-  scheduleDaily('tageslosung', 4, 15, tageslosung.run);
   scheduleDaily('wetterwarnungen', 6, 0, wetterwarnungen.run);
   scheduleDaily('sicherheitslage-morgens', 6, 30, sicherheitslage.run);
   scheduleDaily('sicherheitslage-mittags', 12, 30, sicherheitslage.run);

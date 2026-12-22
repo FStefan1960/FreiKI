@@ -173,10 +173,10 @@ function renderExtraPanelContent(key, data) {
         <p style="font-size:16px;line-height:1.5;">${data.lehrtext}</p>
         <div style="font-size:12px;color:var(--fk-muted);">${data.lehrtextRef || ''}</div>
       </div>
-      <div>
+      ${data.gedanken ? `<div>
         <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--fk-muted);margin-bottom:4px;">${t('panel.gedanke_label', 'Gedanke für den Tag')}</div>
-        <p style="font-size:15px;line-height:1.6;">${data.gedanken || ''}</p>
-      </div>`;
+        <p style="font-size:15px;line-height:1.6;">${data.gedanken}</p>
+      </div>` : ''}`;
   }
   return data.html || '<span style="color:var(--fk-muted);">' + t('common.no_data_available', 'Noch keine Daten verfügbar.') + '</span>';
 }

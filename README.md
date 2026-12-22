@@ -40,7 +40,7 @@ Browser → Caddy (Reverse Proxy)
 
 Alle Services laufen als Docker-Container via `docker compose`. Die Datenhaltung erfolgt in PostgreSQL (eigene `freiki_users`-Tabelle + direkte pgvector-RAG-Tabellen `kb_*`, kein Flowise/AnythingLLM — diese Ansätze wurden verworfen) sowie in gemounteten Volumes für Modelle und Konfiguration.
 
-**Automatisierung (seit 0.7.8):** Alle Workflows (Paperless-Sync, Tageslosung, Wetter-/NINA-Warnungen, Sicherheitslage, Health-Checks, Mattermost-Bots, Content-Extras, Tages-/Datenabfluss-Berichte) laufen als native Node.js-Jobs in `freiki-ui/src/jobs/`. n8n ist nicht mehr installiert.
+**Automatisierung (seit 0.7.8):** Alle Workflows (Paperless-Sync, Wetter-/NINA-Warnungen, Sicherheitslage, Health-Checks, Mattermost-Bots, Content-Extras, Tages-/Datenabfluss-Berichte) laufen als native Node.js-Jobs in `freiki-ui/src/jobs/`. n8n ist nicht mehr installiert.
 
 ## Features
 
@@ -49,7 +49,7 @@ Alle Services laufen als Docker-Container via `docker compose`. Die Datenhaltung
 - **Werkzeuge** — Websuche (SearXNG), Sprachtranskription (Whisper), TTS (Piper/Thorsten-DE), Excel-Chat (MCP Tool-Calling, experimentell)
 - **Benutzerverwaltung** — eigene PostgreSQL-Tabelle mit bcrypt + JWT in HttpOnly-Cookie (kein localStorage; Token gültig bis Mitternacht Europe/Berlin); Rollen (admin / manager / default); bereichsbasierte Zugriffskontrolle
 - **Admin-Panel** — CRUD für Nutzer, Passwort-Reset, Sperren, Bereichszuweisungen, Branding-Konfiguration; In-App-Dashboard für Nutzungsstatistik + Prompt-Editor (seit 0.7.8)
-- **Extras** — instanzspezifische Zusatzfeatures (Tageslosung, Medienspiegel, Gesellschaftstrends), über native Berichts-Jobs (`src/jobs/`) täglich aktualisiert
+- **Extras** — instanzspezifische Zusatzfeatures (Medienspiegel, Gesellschaftstrends), über native Berichts-Jobs (`src/jobs/`) täglich aktualisiert
 - **Integrationen** — Paperless-ngx (Dokumentenarchiv als Wissensquelle), Mattermost (Team-Chat + Bot)
 
 ## Referenz und abgeleitete Instanzen
