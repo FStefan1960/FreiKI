@@ -211,6 +211,23 @@ function renderWissenMenu(container, wissen) {
   });
 }
 
+// Reihenfolge im Tab Extras, thematisch gruppiert - gemeinsam für alle drei Quellen (Chat-Modi mit
+// "extra: true", feste Panels, public/extras/*.json). Nicht auf der Instanz vorhandene Schlüssel
+// stören nicht; nicht gelistete Extras erscheinen am Ende (untereinander nach Dateiname).
+const EXTRAS_ORDER = [
+  '6bild', '6bcomic', 'bild-verbessern', 'bild-ki',                                  // Bilder
+  'picto', 'tagesplan',                                                              // Symbole
+  '9qrcode', 'scanner',                                                              // QR-Codes
+  'audio-extrahieren', '6cmusik',                                                    // Audio und Video
+  'excel-chat', 'formular-chat', 'formular-vorlagen',                                // Tabellen und Formulare
+  'dienstplan', 'personalabgleich',                                                  // Personal
+  'literatur-metasuche', 'medienspiegel', 'gesellschaftstrends', 'sicherheitslage', 'losung', // Informationen
+];
+function sortExtras(container) {
+  const rank = el => { const i = EXTRAS_ORDER.indexOf(el.dataset.extraKey); return i < 0 ? EXTRAS_ORDER.length : i; };
+  [...container.children].sort((a, b) => rank(a) - rank(b)).forEach(el => container.appendChild(el));
+}
+
 async function loadModes() {
   try {
     const res = await fetch('/api/modes?lang=' + encodeURIComponent(fkGetUiLang()), { cache: 'no-store' });
@@ -254,19 +271,20 @@ async function loadModes() {
       const tabExtras = document.getElementById('tab-extras');
       if (ce) ce.innerHTML = '';
       if (ce && tabExtras) {
-        // Zuerst die aus den Tools hierher verschobenen Punkte: Bilder, Musik, QR-Code (Chat-Modi),
-        // dann QR/Barcode-Scanner und Excel-Chat (Panels), danach die Extras aus public/extras/*.json.
-        extraModes.forEach(m => ce.appendChild(makeModeBtn(m)));
+        // Drei Quellen einsammeln: Chat-Modi, feste Panels, public/extras/*.json. Die Anzeige-
+        // reihenfolge legt danach sortExtras() über EXTRAS_ORDER fest.
+        extraModes.forEach(m => { const b = makeModeBtn(m); b.dataset.extraKey = m.key; ce.appendChild(b); });
         [
-          { panel: '/scanner.html', icon: '📷', title: t('tools.scanner.title', 'QR/Barcode-Scanner'), desc: t('tools.scanner.desc', 'Code mit der Kamera scannen') },
-          { panel: '/excel-chat.html', icon: '📊', title: t('tools.excel.title', 'Excel-Chat'), desc: t('tools.excel.desc', 'Excel-Datei hochladen und per Chat lesen oder bearbeiten') },
-          { panel: '/formular-chat.html', icon: '📋', title: t('tools.form_chat.title', 'Formular-Chat'), desc: t('tools.form_chat.desc', 'Formular per Dialog ausfüllen & drucken') },
+          { key: 'scanner', panel: '/scanner.html', icon: '📷', title: t('tools.scanner.title', 'QR/Barcode-Scanner'), desc: t('tools.scanner.desc', 'Code mit der Kamera scannen') },
+          { key: 'excel-chat', panel: '/excel-chat.html', icon: '📊', title: t('tools.excel.title', 'Excel-Chat'), desc: t('tools.excel.desc', 'Excel-Datei hochladen und per Chat lesen oder bearbeiten') },
+          { key: 'formular-chat', panel: '/formular-chat.html', icon: '📋', title: t('tools.form_chat.title', 'Formular-Chat'), desc: t('tools.form_chat.desc', 'Formular per Dialog ausfüllen & drucken') },
           ...(['admin', 'manager'].includes(State.currentRole)
-            ? [{ panel: '/admin-formulare.html', icon: '📋', title: t('tools.form_templates.title', 'Formular-Vorlagen'), desc: t('tools.form_templates.desc', 'Scans hochladen & Felder markieren') }]
+            ? [{ key: 'formular-vorlagen', panel: '/admin-formulare.html', icon: '📋', title: t('tools.form_templates.title', 'Formular-Vorlagen'), desc: t('tools.form_templates.desc', 'Scans hochladen & Felder markieren') }]
             : []),
         ].forEach(x => {
           const b = document.createElement('button');
           b.className = 'mode-btn';
+          b.dataset.extraKey = x.key;
           b.onclick = () => openToolPanel(x.panel, { title: x.title, desc: x.desc, icon: x.icon }, b);
           b.innerHTML = `<div class="mode-icon">${modeIconHTML(x.icon)}</div><div class="mode-nav-text"><div class="mode-nav-title">${x.title}</div><div class="mode-nav-sub">${x.desc}</div></div>`;
           ce.appendChild(b);
@@ -274,10 +292,12 @@ async function loadModes() {
         visibleExtras.forEach(t => {
           const b = document.createElement('button');
           b.className = 'mode-btn' + (t.external ? ' mode-btn-web' : '');
+          b.dataset.extraKey = t.key;
           b.onclick = () => t.api ? openExtraPanel(t, b) : t.panel ? openToolPanel(t.panel, { title: t.title, desc: t.desc, icon: t.icon }, b) : t.url ? window.open(t.url, '_blank') : null;
           b.innerHTML = `<div class="mode-icon">${modeIconHTML(t.icon)}</div><div class="mode-nav-text"><div class="mode-nav-title">${t.title}</div><div class="mode-nav-sub">${t.desc || ''}</div></div>`;
           ce.appendChild(b);
         });
+        sortExtras(ce);
         tabExtras.style.display = ce.children.length ? '' : 'none';
       }
     } catch (e) { /* Extras nicht verfügbar – kein Problem */ }
