@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { config } = require('../../../shared/config');
 const { getBrandConfig } = require('../../../shared/config/BrandConfig');
+const { createFormToken } = require('../../../core/auth/RegistrationGuard');
 const { findHandbuchPath } = require('../../../core/integrations/EmailService');
 
 const router = express.Router();
@@ -44,8 +45,10 @@ router.get('/register.html', (_req, res) => {
   const brand = getBrandConfig();
   if (!brand.selfRegistration) return res.status(404).end();
   const html = fs.readFileSync(path.join(config.PUBLIC_DIR, 'register.html'), 'utf8')
-    .replace(/\{\{APP_NAME\}\}/g, brand.name);
-  res.type('html').send(html);
+    .replace(/\{\{APP_NAME\}\}/g, brand.name)
+    .replace(/\{\{FORM_TOKEN\}\}/g, createFormToken());
+  // Der Token enthält den Ladezeitpunkt (siehe RegistrationGuard.js) - nie aus einem Cache.
+  res.set('Cache-Control', 'no-store').type('html').send(html);
 });
 
 // "Passwort vergessen"-Flow: anders als register.html nicht an APP_SELF_REGISTRATION gebunden,

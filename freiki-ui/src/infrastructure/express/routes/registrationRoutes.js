@@ -1,6 +1,7 @@
 const express = require('express');
 const users = require('../../../core/auth/UserRepository');
 const AuthService = require('../../../core/auth/AuthService');
+const { checkRegistration } = require('../../../core/auth/RegistrationGuard');
 const { registrationLimiter } = require('../middlewares/security');
 const { asyncHandler } = require('../../../shared/utils/asyncHandler');
 
@@ -12,6 +13,11 @@ router.use(express.json({ limit: '64kb' }));
 // Der Benutzername wird NICHT abgefragt, sondern serverseitig generiert - das Formular hat
 // dafür also kein Feld. Alle übrigen Felder sind Pflicht.
 router.post('/api/register', registrationLimiter, asyncHandler(async (req, res) => {
+  const blocked = checkRegistration(req.body || {});
+  if (blocked) {
+    console.log(`Registrierung abgewiesen: ${blocked.reason}`);
+    return res.status(400).json({ error: blocked.error });
+  }
   const { first_name, last_name, funktion, telefon, email, dienststelle, language } = req.body || {};
   const required = { Vorname: first_name, Nachname: last_name, Funktion: funktion, Telefon: telefon, Dienststelle: dienststelle };
   const missing = Object.entries(required).find(([, v]) => !v || !String(v).trim());

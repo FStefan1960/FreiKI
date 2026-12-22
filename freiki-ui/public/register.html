@@ -26,6 +26,7 @@
     .status-msg.err{display:block;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b}
     .privacy{font-size:11px;color:#9ca3af;margin-top:20px;line-height:1.5}
     .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+    .extra-field{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
     @keyframes spin{to{transform:rotate(360deg)}}
   </style>
 </head>
@@ -39,26 +40,32 @@
 
   <form id="reg-form">
     <label for="r-first">Vorname</label>
-    <input type="text" id="r-first" autocomplete="given-name" required>
+    <input type="text" id="r-first" maxlength="60" autocomplete="given-name" required>
 
     <label for="r-last">Nachname</label>
-    <input type="text" id="r-last" autocomplete="family-name" required>
+    <input type="text" id="r-last" maxlength="60" autocomplete="family-name" required>
 
     <label for="r-dienststelle">Dienststelle</label>
-    <input type="text" id="r-dienststelle" autocomplete="off" required>
+    <input type="text" id="r-dienststelle" maxlength="120" autocomplete="off" required>
 
     <label for="r-funktion">Funktion</label>
-    <input type="text" id="r-funktion" autocomplete="organization-title" required>
+    <input type="text" id="r-funktion" maxlength="120" autocomplete="organization-title" required>
 
     <label for="r-telefon">Telefon</label>
-    <input type="text" id="r-telefon" autocomplete="tel" required>
+    <input type="text" id="r-telefon" maxlength="40" autocomplete="tel" required>
 
     <label for="r-email">E-Mail</label>
-    <input type="email" id="r-email" autocomplete="email" required>
+    <input type="email" id="r-email" maxlength="254" autocomplete="email" required>
 
     <label for="r-lang">Antwortsprache <span style="font-weight:400;color:#9ca3af">(leer = Deutsch)</span></label>
-    <input type="text" id="r-lang" placeholder="z. B. Deutsch, Englisch, Français, Bahasa Indonesia …" autocomplete="off">
+    <input type="text" id="r-lang" maxlength="60" placeholder="z. B. Deutsch, Englisch, Français, Bahasa Indonesia …" autocomplete="off">
     <div class="hint">Beliebiger Text – nicht erkennbare Angaben fallen automatisch auf Deutsch zurück.</div>
+
+    <div class="extra-field" aria-hidden="true">
+      <label for="r-website">Bitte leer lassen</label>
+      <input type="text" id="r-website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+    <input type="hidden" id="r-token" value="{{FORM_TOKEN}}">
 
     <button type="submit" class="btn" id="r-submit">Zugang beantragen</button>
   </form>
@@ -91,6 +98,8 @@ document.getElementById('reg-form').addEventListener('submit', async (e) => {
     telefon: document.getElementById('r-telefon').value.trim(),
     email: document.getElementById('r-email').value.trim(),
     language: document.getElementById('r-lang').value.trim(),
+    website: document.getElementById('r-website').value,
+    form_token: document.getElementById('r-token').value,
   };
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span> Wird gesendet …';
