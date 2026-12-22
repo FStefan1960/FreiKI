@@ -138,6 +138,11 @@
     .primary-btn:hover:not(:disabled), .secondary-btn:hover:not(:disabled) { opacity: 0.9; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
 
+    .autosave { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; font-size: 13px; color: #374151; line-height: 1.45; cursor: pointer; }
+    .autosave[hidden] { display: none; }
+    .autosave input { width: 18px; height: 18px; accent-color: #1E3A8A; flex: none; }
+    .autosave small { display: block; font-size: 12px; color: #6b7280; }
+
     .status {
       display: none; margin-top: 16px; padding: 12px 14px; border-radius: 10px;
       font-size: 13px; line-height: 1.5;
@@ -209,6 +214,11 @@
         <button type="button" class="secondary-btn" id="to-ki-btn" hidden>🪄 Weiter mit KI-Bearbeitung</button>
         <button type="button" class="secondary-btn" id="other-btn">Anderes Bild</button>
       </div>
+      <label class="autosave" id="autosave-row" hidden>
+        <input type="checkbox" id="autosave">
+        <span>Fertige Bilder automatisch speichern
+          <small>Beim Wechsel zu einem anderen Bild wird das verbesserte Bild in den Download-Ordner gespeichert, falls Sie es noch nicht gespeichert haben.</small></span>
+      </label>
       <div class="status" id="status" role="status" aria-live="polite"></div>
     </div>
 
@@ -230,6 +240,7 @@
           <li><strong>Normales Foto?</strong> „Foto (dezent)“ hellt vorsichtig auf, ohne die Stimmung zu verändern. Farbstich entfernen nur einschalten, wenn die Farben wirklich falsch aussehen (z. B. Abendrot würde sonst „korrigiert“).</li>
           <li><strong>Sehr dunkles Foto?</strong> „Kontrast verbessern“ macht Details sichtbar, verstärkt aber auch Bildrauschen – dann die Stärke etwas zurücknehmen.</li>
           <li><strong>Nicht möglich hier:</strong> Himmel austauschen, Personen entfernen, Unschärfe nachträglich beheben. Dafür sind andere Werkzeuge nötig.</li>
+          <li><strong>Speicherort wählen:</strong> In Chrome und Edge öffnet sich beim Speichern ein Dialog für Ordner und Dateiname. Firefox und Safari legen das Bild im Download-Ordner ab; dort lässt sich in den Browser-Einstellungen unter „Downloads“ festlegen, dass jedes Mal nach dem Speicherort gefragt wird.</li>
           <li>Beim Speichern werden Zusatzdaten wie Aufnahmeort und Kamera-Informationen (EXIF) <strong>nicht</strong> mitgespeichert.</li>
         </ul>
       </details>
@@ -289,6 +300,8 @@
   const tagAfter = document.getElementById('tag-after');
   const compare = document.getElementById('compare');
   const saveBtn = document.getElementById('save-btn');
+  const otherBtn = document.getElementById('other-btn');
+  const autosaveCb = document.getElementById('autosave');
   const statusEl = document.getElementById('status');
 
   const PREVIEW_MAX = 1600;        // längste Kante der Vorschau
@@ -551,7 +564,7 @@
   // ── Bild laden ────────────────────────────────────────────────
   // Gibt zurück, ob das Bild geladen werden konnte (die Übergabe aus der KI-Bearbeitung meldet nur dann "übernommen").
   async function loadFile(file) {
-    if (!file) return false;
+    if (!file || saveBtn.disabled) return false;   // nicht während eines Speichervorgangs
     if (file.type && !file.type.startsWith('image/')) { setStatus('error', 'Das ist keine Bilddatei.'); return false; }
     let bmp;
     try {
@@ -560,8 +573,10 @@
       alert('Dieses Bildformat kann der Browser nicht öffnen (z. B. HEIC vom iPhone). Bitte als JPEG oder PNG speichern bzw. exportieren und erneut versuchen.');
       return false;
     }
+    await autoSave();   // bisheriges Bild sichern, bevor es ersetzt wird
     if (bitmap && bitmap.close) bitmap.close();
     bitmap = bmp;
+    savedState = null;
     baseName = (file.name || 'bild').replace(/\.[^.]+$/, '') || 'bild';
 
     // Meldet jedes erfolgreich geladene Bild an den Tagesbericht (siehe extrasRoutes.js
@@ -603,8 +618,13 @@
     const f = [...(e.clipboardData?.files || [])].find(x => x.type.startsWith('image/'));
     if (f) loadFile(f);
   });
-  document.getElementById('other-btn').addEventListener('click', () => {
+  otherBtn.addEventListener('click', async () => {
+    if (!await autoSave()) {
+      setStatus('error', 'Das automatische Speichern ist fehlgeschlagen. Zum Wechseln ohne Speichern bitte den Schalter „Fertige Bilder automatisch speichern“ ausschalten.');
+      return;
+    }
     runId++;
+    savedState = JSON.stringify(opts);   // Bild ist abgelegt: später nicht noch einmal automatisch speichern
     workspace.classList.remove('visible');
     dropZone.style.display = '';
     setStatus('', '');
@@ -635,30 +655,103 @@
   }
 
   // ── Speichern in voller Auflösung ─────────────────────────────
-  saveBtn.addEventListener('click', async () => {
-    if (!bitmap) return;
-    saveBtn.disabled = true;
+  // Chrome/Edge: Speichern-unter-Dialog. Firefox/Safari kennen ihn nicht: dort normaler Download,
+  // dazu der Schalter "automatisch speichern" (Standard an, Wahl wird im Browser gemerkt).
+  const HAS_SAVE_DIALOG = typeof window.showSaveFilePicker === 'function';
+  const AUTOSAVE_KEY = 'bild-verbessern-autosave';
+  let savedState = null;           // Einstellungen beim letzten Speichern des aktuellen Bildes
+
+  if (HAS_SAVE_DIALOG) {
+    saveBtn.textContent = '💾 Speichern unter … (JPEG)';
+  } else {
+    document.getElementById('autosave-row').hidden = false;
+    autosaveCb.checked = true;
+    try { autosaveCb.checked = localStorage.getItem(AUTOSAVE_KEY) !== '0'; } catch (e) { /* Standard bleibt an */ }
+    autosaveCb.addEventListener('change', () => {
+      try { localStorage.setItem(AUTOSAVE_KEY, autosaveCb.checked ? '1' : '0'); } catch (e) { /* gilt dann nur bis zum Neuladen */ }
+    });
+  }
+
+  function lockSaving(on) { saveBtn.disabled = otherBtn.disabled = toKiBtn.disabled = on; }
+
+  function download(blob, name) {
+    // Klick im übergeordneten Fenster auslösen: Firefox behandelt einen Blob-Download aus dem
+    // iframe als Frame-Laden und blockiert ihn per CSP (frame-src). Gleiche Origin, kein Server-Upload.
+    let host = document;
+    try { if (window.parent !== window && window.parent.document) host = window.parent.document; } catch (e) { /* eigenes Dokument */ }
+    const a = host.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    host.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  }
+
+  // Berechnet das Bild und schreibt es in die gewählte Datei (handle) oder lädt es herunter.
+  async function saveImage(handle) {
+    lockSaving(true);
     setStatus('info', 'Bild wird in voller Auflösung berechnet … bei großen Fotos dauert das einige Sekunden.');
     await tick();
     try {
+      const state = JSON.stringify(opts);
+      const name = baseName + '-verbessert.jpg';
       const { blob, w, h } = await renderProcessed(EXPORT_MAX_SIDE, EXPORT_MAX_PIXELS);
-      setStatus('success', `Gespeichert: ${w} × ${h} Pixel, ${(blob.size / 1048576).toFixed(1)} MB.`);
-      // Klick im übergeordneten Fenster auslösen: Firefox behandelt einen Blob-Download aus dem
-      // iframe als Frame-Laden und blockiert ihn per CSP (frame-src). Gleiche Origin, kein Server-Upload.
-      let host = document;
-      try { if (window.parent !== window && window.parent.document) host = window.parent.document; } catch (e) { /* eigenes Dokument */ }
-      const a = host.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = baseName + '-verbessert.jpg';
-      host.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      const size = `${w} × ${h} Pixel, ${(blob.size / 1048576).toFixed(1)} MB`;
+      let written = false;
+      if (handle) {
+        try {
+          const out = await handle.createWritable();
+          await out.write(blob);
+          await out.close();
+          written = true;
+        } catch (e) { /* Ordner nicht beschreibbar o. Ä.: Rückfall auf Download */ }
+      }
+      if (written) {
+        setStatus('success', `Gespeichert: ${handle.name} (${size}).`);
+      } else {
+        download(blob, name);
+        setStatus('success', (handle ? 'Der gewählte Speicherort ließ sich nicht beschreiben. ' : '') + `Im Download-Ordner abgelegt: ${name} (${size}).`);
+      }
+      savedState = state;
+      return true;
     } catch (e) {
       setStatus('error', 'Das Bild konnte nicht gespeichert werden (zu wenig Arbeitsspeicher?). Bitte ein kleineres Foto versuchen.');
+      return false;
     } finally {
-      saveBtn.disabled = false;
+      lockSaving(false);
     }
+  }
+
+  // Sichert das aktuelle Bild, wenn der Schalter an ist und es verändert, aber noch nicht gespeichert wurde.
+  // Gibt nur dann false zurück, wenn das Speichern fehlgeschlagen ist.
+  async function autoSave() {
+    if (HAS_SAVE_DIALOG || !autosaveCb.checked || !bitmap || saveBtn.disabled) return true;
+    const changed = OPTIONS.some(o => opts[o.key].on && opts[o.key].s > 0);
+    if (!changed || savedState === JSON.stringify(opts)) return true;
+    return saveImage(null);
+  }
+
+  saveBtn.addEventListener('click', async () => {
+    if (!bitmap) return;
+    let handle = null;
+    if (HAS_SAVE_DIALOG) {
+      // Dialog vor der Berechnung öffnen: Der Browser erlaubt ihn nur unmittelbar nach dem Klick.
+      lockSaving(true);
+      try {
+        handle = await window.showSaveFilePicker({
+          id: 'bild-verbessern',
+          suggestedName: baseName + '-verbessert.jpg',
+          types: [{ description: 'JPEG-Bild', accept: { 'image/jpeg': ['.jpg', '.jpeg'] } }],
+        });
+      } catch (e) {
+        if (e && e.name === 'AbortError') { setStatus('', ''); return; }   // Dialog abgebrochen
+        /* sonstiger Fehler: Rückfall auf normalen Download */
+      } finally {
+        lockSaving(false);
+      }
+    }
+    await saveImage(handle);
   });
 
   // ── Übergabe an "Bild mit KI bearbeiten" (und zurück) ─────────
