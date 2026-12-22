@@ -112,6 +112,16 @@ async function listSources(bereich) {
   return rows.map(r => ({ ...r, similar: similar.get(r.source) || [] }));
 }
 
+// Kontext-Präfix: Der Chunk-Text ist alles, was Embedding und Keyword-Suche sehen. Titel und
+// Bereich stehen sonst nur in den Metadaten, daher fanden z.B. Fragen wie "Leitbild der
+// Einrichtung" Chunks nicht, die weder "Leitbild" noch den Namen der Einrichtung im Text trugen.
+function withContextPrefix(bereich, source, chunks) {
+  const docTitle = String(source || '').replace(/\.(pdf|docx?|pptx?)$/i, '');
+  const areaLabel = (kbAreas.getLabel((bereich || '').toLowerCase().trim()) || bereich || '').replace(/\s*\(.*\)\s*$/, '').trim();
+  const prefix = `[Dokument: ${docTitle}${areaLabel ? ' · Bereich: ' + areaLabel : ''}]\n`;
+  return chunks.map(c => ({ ...c, content: prefix + c.content }));
+}
+
 async function ingestText(bereich, text, source, sourceUrl, opts = {}) {
   const table = kbAreas.getTable((bereich || '').toLowerCase().trim());
   if (!table) throw Object.assign(new Error('Unbekannter Bereich: ' + bereich), { status: 400 });
@@ -129,7 +139,7 @@ async function ingestText(bereich, text, source, sourceUrl, opts = {}) {
   if (opts.replace) {
     deleted = (await deleteBySource(bereich, src)).deleted;
   }
-  const chunks = chunkText(text, src);
+  const chunks = withContextPrefix(bereich, src, chunkText(text, src));
   const inserted = await insertChunks(table, chunks, sourceUrl);
   return { inserted, chunks: chunks.length, deleted, similar };
 }
@@ -512,7 +522,7 @@ async function answerBotChat(message, username) {
 }
 
 module.exports = {
-  chunkText, insertChunks, clearTable, deleteBySource, listSources, ingestText,
+  chunkText, withContextPrefix, insertChunks, clearTable, deleteBySource, listSources, ingestText,
   retrieveWissenChunks, retrieveWissenChunksMulti, answerHilfeChat, answerBotChat,
   mergeChunksByDistance, // exportiert für Unit-Tests der reinen Ranking-/Dedup-Logik
 };

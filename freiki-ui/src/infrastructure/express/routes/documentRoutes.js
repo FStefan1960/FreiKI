@@ -10,6 +10,7 @@ const { uploadKB } = require('../../../infrastructure/storage/FileStorage');
 const kbAreas = require('../../../core/knowledge/KBAreaRepository');
 const kb = require('../../../core/knowledge/KBService');
 const Paperless = require('../../../core/integrations/PaperlessService');
+const { tryArchiveUpload } = require('../../../core/integrations/PaperlessUpload');
 const { buildArchiveRows, summarize } = require('../../../core/knowledge/ArchiveList');
 const { getBrandConfig } = require('../../../shared/config/BrandConfig');
 const documents = require('../../../core/documents/DocumentService');
@@ -219,16 +220,19 @@ router.post('/api/kb-upload', uploadKB.array('files', 20), asyncHandler(async (r
     }
 
     let totalInserted = 0;
+    let archivedCount = 0;
     for (const file of req.files) {
       const fname = file.originalname;
       send({ type: 'progress', msg: 'Extrahiere Text: ' + fname });
       try {
+        // Bevorzugt: Original ins Paperless-Archiv, Übernahme ins Wissen per Paperless-Sync.
+        if (await tryArchiveUpload(file, bereich, send)) { archivedCount++; continue; }
         const text = await documents.extractForKB(file, msg => send({ type: 'progress', msg }));
         if (text === null) {
           send({ type: 'warn', msg: fname + ': nur PDF/TXT/MD/DOCX unterstützt, übersprungen.' });
           continue;
         }
-        const chunks = kb.chunkText(text, fname);
+        const chunks = kb.withContextPrefix(bereich, fname, kb.chunkText(text, fname));
         send({ type: 'progress', msg: fname + ': ' + chunks.length + ' Abschnitte – erstelle Embeddings…' });
         const inserted = await kb.insertChunks(table, chunks);
         totalInserted += inserted;
@@ -239,7 +243,7 @@ router.post('/api/kb-upload', uploadKB.array('files', 20), asyncHandler(async (r
         try { fs.unlinkSync(file.path); } catch (_) {}
       }
     }
-    send({ type: 'done', msg: 'Fertig! ' + totalInserted + ' Abschnitte in "' + kbAreas.getLabel(bereich) + '" gespeichert.', inserted: totalInserted });
+    send({ type: 'done', msg: 'Fertig! ' + (archivedCount ? archivedCount + ' Datei(en) im Archiv abgelegt (Übernahme ins Wissen per Sync). ' : '') + ((totalInserted || !archivedCount) ? totalInserted + ' Abschnitte in "' + kbAreas.getLabel(bereich) + '" gespeichert.' : ''), inserted: totalInserted });
   } catch (e) {
     send({ type: 'error', msg: 'Fehler: ' + e.message });
   }
