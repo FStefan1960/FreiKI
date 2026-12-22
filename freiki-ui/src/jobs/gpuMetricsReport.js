@@ -58,15 +58,22 @@ function buildMetricsHtml(vllm, gpu) {
   return `<table style="width:100%;border-collapse:collapse;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,0.08);"><thead><tr>${th('Metrik')}${th('Wert')}</tr></thead><tbody>${tableRows}</tbody></table>`;
 }
 
-async function run() {
+// Schwellen für "problematisch" (per Env überschreibbar)
+const GPU_TEMP_WARN_C = parseInt(process.env.GPU_TEMP_WARN_C || '85', 10);
+const VLLM_WAITING_WARN = parseInt(process.env.VLLM_WAITING_WARN || '5', 10);
+
+// force=true (manueller Trigger): immer senden. Sonst nur bei Auffälligkeit.
+async function run({ force = false } = {}) {
   const vllm = await fetchVllmMetrics();
   const rawStats = await getLatestRawStats();
 
   let gpu = null;
+  let gpuTempNum;
   if (rawStats?.g) {
     const g = Object.values(rawStats.g)[0];
     if (g) {
       const tempC = g.n && rawStats.t ? rawStats.t[g.n] : undefined;
+      gpuTempNum = tempC;
       gpu = {
         cachePct: (g.mu !== undefined && g.mt) ? `${((g.mu / g.mt) * 100).toFixed(2)} %` : 'n/v',
         utilPct: g.u !== undefined ? `${g.u.toFixed(0)} %` : 'n/v',
@@ -79,6 +86,13 @@ async function run() {
 
   if (!vllm && !gpu) return; // Instanz ohne lokales vLLM/Beszel (z.B. FreiKI) - nichts zu melden
 
+  const problems = [];
+  if (!vllm && gpu) problems.push('vLLM-Metriken nicht abrufbar - läuft vLLM?');
+  if (vllm && !gpu) problems.push('GPU-Werte (Beszel) nicht abrufbar');
+  if (gpuTempNum !== undefined && gpuTempNum >= GPU_TEMP_WARN_C) problems.push(`GPU-Temperatur ${gpuTempNum.toFixed(0)} °C (Schwelle ${GPU_TEMP_WARN_C} °C)`);
+  if (vllm && vllm.waiting !== null && vllm.waiting >= VLLM_WAITING_WARN) problems.push(`${vllm.waiting} wartende vLLM-Anfragen (Schwelle ${VLLM_WAITING_WARN})`);
+  if (!force && !problems.length) return { sent: false, skipped: 'GPU/vLLM unauffällig - keine Mail' };
+
   const jetzt = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin', dateStyle: 'full', timeStyle: 'short' });
   const appName = getBrandConfig().name;
   const html = `<div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#0e0f0f;">
@@ -87,6 +101,7 @@ async function run() {
     <p style="margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:13px;">Momentaufnahme ${jetzt} Uhr</p>
   </div>
   <div style="background:#fff;padding:24px 28px;border:1px solid #e5e7eb;border-top:none;">
+    ${problems.length ? `<div style="background:#fef2f2;border:1px solid #fca5a5;border-radius:8px;padding:12px 16px;margin-bottom:16px;color:#991b1b;font-size:13px;"><strong>⚠️ Auffälligkeit:</strong><br>${problems.join('<br>')}</div>` : ''}
     ${buildMetricsHtml(vllm, gpu)}
   </div>
   <div style="background:#f8fafc;padding:12px 28px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 10px 10px;font-size:11px;color:#9ca3af;text-align:center;">${appName} · Automatisch generiert</div>
@@ -94,7 +109,7 @@ async function run() {
 
   const recipients = await users.listAdminEmails();
   if (!recipients.length) return;
-  await sendReportMail(recipients, `${appName} GPU/vLLM-Werte – ${new Date().toLocaleDateString('de-DE')}`, { html });
+  await sendReportMail(recipients, `${problems.length ? '⚠️ ' : ''}${appName} GPU/vLLM-Werte – ${new Date().toLocaleDateString('de-DE')}`, { html });
 }
 
 module.exports = { run };

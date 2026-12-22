@@ -9,6 +9,7 @@ const excelLog = require('../../../../core/audit/ExcelUsageLog');
 const usageStatsReport = require('../../../../jobs/usageStatsReport');
 const feedbackReport = require('../../../../jobs/feedbackReport');
 const gpuMetricsReport = require('../../../../jobs/gpuMetricsReport');
+const egressReport = require('../../../../jobs/egressReport');
 const { asyncHandler } = require('../../../../shared/utils/asyncHandler');
 
 const router = express.Router();
@@ -47,6 +48,7 @@ router.get('/api/admin/stats', asyncHandler(async (req, res) => {
       ...stats,
       gpuCacheLive: Math.round(gpuCache.live * 10) / 10,
       gpuCachePeak: Math.round(gpuCache.peak * 10) / 10,
+      hasEgress: !!config.EGRESS_SUMMARY_URL,
     });
   } catch (e) {
     res.status(500).json({ error: 'DB-Fehler' });
@@ -167,10 +169,23 @@ router.get('/api/admin/excel-usage-log', asyncHandler(async (req, res) => {
 // aufgerufen (siehe jobs/feedbackReport.js, usageStatsReport.js, gpuMetricsReport.js) -
 // jeder meldet für sich, ob er wegen fehlender Daten stillbleibt.
 router.post('/api/admin/trigger-daily-report', asyncHandler(async (req, res) => {
-  const results = await Promise.allSettled([feedbackReport.run(), usageStatsReport.run(), gpuMetricsReport.run()]);
+  const results = await Promise.allSettled([feedbackReport.run({ force: true }), usageStatsReport.run({ force: true }), gpuMetricsReport.run({ force: true })]);
   const errors = results.filter(r => r.status === 'rejected').map(r => r.reason?.message || String(r.reason));
   if (errors.length) return res.status(500).json({ error: errors.join('; ') });
   res.json({ ok: true });
+}));
+
+// Datenabfluss-Bericht läuft normalerweise nur über seinen eigenen Zeitplan im egress-summary-
+// Container (22:30, siehe jobs/index.js MANUAL_ONLY_REPORTS) - eigener Trigger hier, damit ein
+// Admin ihn gezielt erneut anstoßen kann, ohne Feedback/Nutzung/GPU im selben Zug mitzusenden.
+router.post('/api/admin/trigger-egress-report', asyncHandler(async (req, res) => {
+  try {
+    const result = await egressReport.run();
+    auditLog.log(req.admin, 'report.manual_trigger', { name: 'egress', skipped: result.skipped || null });
+    res.json({ ok: true, result });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
 }));
 
 module.exports = router;

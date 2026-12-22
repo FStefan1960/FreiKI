@@ -66,6 +66,8 @@
     th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #f1f5f9;font-size:13px;vertical-align:middle}
     th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:#9ca3af;font-weight:700;white-space:nowrap}
     td.num{text-align:right;font-variant-numeric:tabular-nums}
+    #table-wrap th.vh{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;vertical-align:bottom;padding:10px 4px;max-height:190px;overflow:hidden;text-overflow:ellipsis}
+    #table-wrap td.num{padding-left:4px;padding-right:4px;text-align:center}
     tr.total-row td{font-weight:700;background:#eef2ff;color:#1E3A8A}
     #table-wrap{overflow-x:auto}
     .empty{color:#9ca3af;font-size:13px;padding:8px 0}
@@ -255,8 +257,8 @@ function renderTable(byUser, filter) {
   if (!rows.length) { wrap.innerHTML = '<p class="empty">Keine Treffer.</p>'; return; }
   const tools = [...new Set(byUser.flatMap(u => Object.keys(u.byTool)))].sort();
   const arrow = key => tableSortKey === key ? (tableSortDir === 1 ? ' ▲' : ' ▼') : '';
-  const sortableTh = (label, key) => `<th data-sort="${key}" style="cursor:pointer;user-select:none;">${label}${arrow(key)}</th>`;
-  const th = tools.map(t => sortableTh(t, t)).join('');
+  const sortableTh = (label, key, cls) => `<th${cls ? ` class="${cls}"` : ''} data-sort="${key}" title="${label}" style="cursor:pointer;user-select:none;">${label}${arrow(key)}</th>`;
+  const th = tools.map(t => sortableTh(t, t, 'vh')).join('');
   const trs = rows.map(u => {
     const cells = tools.map(t => `<td class="num">${u.byTool[t] ? u.byTool[t] : '–'}</td>`).join('');
     return `<tr><td>${u.user}</td>${cells}<td class="num"><strong>${u.total}</strong></td></tr>`;

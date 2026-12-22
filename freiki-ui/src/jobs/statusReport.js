@@ -26,7 +26,8 @@ async function checkService(url) {
   }
 }
 
-async function run() {
+// force=true (manueller Trigger): immer senden. Sonst nur bei Störung (Dienst down / Paperless-Abfrage fehlgeschlagen).
+async function run({ force = false } = {}) {
   const statusLines = [];
   for (const s of services()) {
     const ok = await checkService(s.url);
@@ -34,10 +35,12 @@ async function run() {
   }
 
   let paperlessHtml = '';
+  let paperlessFailed = false;
   if (config.PAPERLESS_TOKEN) {
     try {
       const headers = { Authorization: `Token ${config.PAPERLESS_TOKEN}` };
       const countRes = await fetchWithTimeout(`${config.PAPERLESS_INTERNAL_URL}/api/documents/?page_size=1`, { headers }, 10000);
+      if (!countRes.ok) paperlessFailed = true;
       const countData = countRes.ok ? await countRes.json() : { count: 0 };
       const tagsRes = await fetchWithTimeout(`${config.PAPERLESS_INTERNAL_URL}/api/tags/?page_size=100`, { headers }, 10000);
       const tags = tagsRes.ok ? (await tagsRes.json()).results || [] : [];
@@ -48,9 +51,13 @@ async function run() {
       if (notYetTag) paperlessHtml += `Zu taggen (not-yet-tagged): <strong>${notYetTag.document_count ?? 0}</strong><br>`;
       paperlessHtml += '</p>';
     } catch (e) {
+      paperlessFailed = true;
       paperlessHtml = `<p><strong>Paperless:</strong> Abfrage fehlgeschlagen (${e.message})</p>`;
     }
   }
+
+  const hasProblem = paperlessFailed || statusLines.some((l) => l.startsWith('❌'));
+  if (!force && !hasProblem) return { sent: false, skipped: 'Alles in Ordnung - keine Mail' };
 
   const now = new Date().toLocaleString('de-DE', { timeZone: 'Europe/Berlin' });
   const appName = getBrandConfig().name;
@@ -60,7 +67,7 @@ async function run() {
 
   const recipients = await users.listAdminEmails();
   if (!recipients.length) return;
-  await sendReportMail(recipients, `${appName} Tagesbericht`, { html });
+  await sendReportMail(recipients, hasProblem ? `⚠️ ${appName}: Dienst-Störung` : `${appName} Tagesbericht`, { html });
 }
 
 module.exports = { run };

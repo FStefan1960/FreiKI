@@ -147,7 +147,16 @@ function getHistoricalStats(days = 30) {
 // Baut die Tagesbericht-Mail aus bereits gefilterten Daten - von run() (echter Versand, danach
 // Tagespuffer geprunt) UND buildDailyReportPreview() (read-only, für die Admin-Vorschau) genutzt,
 // damit beide exakt dasselbe Layout erzeugen und nicht auseinanderlaufen.
-function buildReportHtml(chatsHeute, chatsGesamt) {
+// Wöchentlicher Nutzungsbericht: montags (Berlin) statt täglich.
+function isMondayBerlin() {
+  return new Date().toLocaleDateString('en-US', { timeZone: 'Europe/Berlin', weekday: 'short' }) === 'Mon';
+}
+function berlinYmdOffset(days) {
+  return new Date(Date.now() + days * 86400000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+}
+
+function buildReportHtml(chatsHeute, chatsGesamt, opts = {}) {
+  const zeitraum = opts.weekly ? 'Letzte 7 Tage' : 'Heute';
   const nutzerSet = [...new Set(chatsHeute.map(c => c.user))];
   const werkzeuge = {};
   chatsHeute.forEach(c => { const label = normalizeToolLabel(c.title || c.mode); werkzeuge[label] = (werkzeuge[label] || 0) + 1; });
@@ -159,10 +168,10 @@ function buildReportHtml(chatsHeute, chatsGesamt) {
   const html = `<div style="font-family:Arial,sans-serif;max-width:700px;margin:0 auto;color:#0e0f0f;">
   <div style="background:linear-gradient(135deg,#1E3A8A,#2B9CD8);padding:24px 28px;border-radius:10px 10px 0 0;">
     <h1 style="margin:0;color:#fff;font-size:20px;">📊 Nutzungs-Statistik</h1>
-    <p style="margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:13px;">${datum} – ${chatsHeute.length} Gespräche, ${nutzerSet.length} Nutzer${topWerkzeug ? `, meistgenutzt: ${topWerkzeug[0]} (${topWerkzeug[1]}×)` : ''}</p>
+    <p style="margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:13px;">${opts.weekly ? 'Woche bis ' : ''}${datum} – ${chatsHeute.length} Gespräche, ${nutzerSet.length} Nutzer${topWerkzeug ? `, meistgenutzt: ${topWerkzeug[0]} (${topWerkzeug[1]}×)` : ''}</p>
   </div>
   <div style="background:#fff;padding:24px 28px;border:1px solid #e5e7eb;border-top:none;">
-    ${h2('Heute – Benutzer &amp; Werkzeug')}
+    ${h2(`${zeitraum} – Benutzer &amp; Werkzeug`)}
     ${buildMatrixHtml(buildUserWorkspace(chatsHeute))}
     ${buildReturnMailSection(h2)}
     ${h2('Gesamt – Benutzer &amp; Werkzeug')}
@@ -171,7 +180,7 @@ function buildReportHtml(chatsHeute, chatsGesamt) {
   <div style="background:#f8fafc;padding:12px 28px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 10px 10px;font-size:11px;color:#9ca3af;text-align:center;">${appName} · Automatisch generiert</div>
 </div>`;
 
-  return { html, subject: `${appName} Nutzungs-Statistik – ${datum}` };
+  return { html, subject: `${appName} ${opts.weekly ? 'Wochen-Statistik' : 'Nutzungs-Statistik'} – ${datum}` };
 }
 
 // Abschnitt "Mail-Assistent (return@)": Zähler je Absender aus dem Return-Mail-Dienst (nur Anzahl
@@ -226,7 +235,9 @@ function splitTodayBuffers(state) {
   return { gestern, chatsHeute, chatsGesamt };
 }
 
-async function run() {
+// force=true (manueller Trigger): Tagesbericht senden. Automatisch: Tagespuffer aufräumen und montags die
+// Wochen-Statistik (letzte 7 Tage) mailen (Tagesansicht bleibt in der Admin-Vorschau daily-report-preview).
+async function run({ force = false } = {}) {
   const state = loadState();
   const { gestern, chatsHeute, chatsGesamt } = splitTodayBuffers(state);
 
@@ -234,9 +245,16 @@ async function run() {
   state.chats = state.chats.filter(c => !c.timestamp || !c.timestamp.startsWith(gestern));
   saveState(state);
 
-  if (!chatsHeute.length) return; // nichts zu berichten
+  const weekly = !force && isMondayBerlin();
+  if (!force && !weekly) return { sent: false, skipped: 'Nutzungs-Mail nur montags (Wochenbericht)' };
+  let chatsP = chatsHeute;
+  if (weekly) {
+    const ab7 = berlinYmdOffset(-7);
+    chatsP = chatsGesamt.filter(c => c.timestamp && c.timestamp.slice(0, 10) >= ab7);
+  }
+  if (!chatsP.length) return; // nichts zu berichten
 
-  const { html, subject } = buildReportHtml(chatsHeute, chatsGesamt);
+  const { html, subject } = buildReportHtml(chatsP, chatsGesamt, { weekly });
   const recipients = await users.listAdminEmails();
   if (!recipients.length) return;
   await sendReportMail(recipients, subject, { html });
