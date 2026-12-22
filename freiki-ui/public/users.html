@@ -116,12 +116,15 @@
 <script>if (window.self !== window.top) document.documentElement.classList.add('embedded');</script>
 <div class="page">
   <div class="card">
-    <div class="header">
-      <img src="/app-icon-192.png" alt="">
-      <div>
-        <h1>Benutzerverwaltung</h1>
-        <p>Rollen und Bereichs-Berechtigungen verwalten · nur für Administratoren</p>
+    <div class="header" style="justify-content:space-between;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:14px">
+        <img src="/app-icon-192.png" alt="">
+        <div>
+          <h1>Benutzerverwaltung</h1>
+          <p>Rollen und Bereichs-Berechtigungen verwalten · nur für Administratoren</p>
+        </div>
       </div>
+      <button class="btn btn-ghost" id="broadcast-mail-btn" type="button">📧 Mail an alle User</button>
     </div>
     <div class="hint">„Nutzen" = welche Wissens-Bereiche sichtbar sind · „Verwalten" = welche Bereiche per Wissens-Upload pflegbar sind. Werkzeuge (Chat, Übersetzen …) sind für alle frei. <b>Leer = alle Bereiche.</b> Änderungen wirken nach erneutem Login des Nutzers.</div>
     <div class="status-msg" id="status"></div>
@@ -182,6 +185,25 @@
       <button class="modal-close" id="approve-close" title="Schließen" aria-label="Schließen" type="button">×</button>
     </div>
     <div id="approve-body"></div>
+  </div>
+</div>
+
+<!-- Rundmail-Modal ("Mail an alle User") -->
+<div class="modal-ov" id="broadcast-modal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>📧 Mail an alle User</h3>
+      <button class="modal-close" id="broadcast-close" title="Schließen" aria-label="Schließen" type="button">×</button>
+    </div>
+    <div class="hint" id="broadcast-recipients" style="margin-bottom:14px"></div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div><label>Betreff</label><input type="text" id="bc-subject" autocomplete="off"></div>
+      <div><label>Text</label><textarea id="bc-text" rows="14" style="width:100%;padding:9px 11px;border:1px solid #d1d5db;border-radius:8px;font:inherit;font-size:14px;outline:none;resize:vertical"></textarea></div>
+      <div><label style="display:flex;align-items:center;gap:8px;font-weight:600"><input type="checkbox" id="bc-handbuch" checked style="width:auto"> Aktuelles Benutzerhandbuch anhängen</label></div>
+      <div><label>Zusätzlicher Anhang <span style="font-weight:400;color:#9ca3af">(optional)</span></label><input type="file" id="bc-file"></div>
+      <div><button class="btn btn-primary" id="bc-send" type="button">Senden</button></div>
+      <div class="status-msg" id="bc-status"></div>
+    </div>
   </div>
 </div>
 
@@ -462,19 +484,13 @@ function buildApproveCard(reg){
     const cbMetaWrap=document.createElement('label'); cbMetaWrap.style.display='flex'; cbMetaWrap.style.alignItems='center'; cbMetaWrap.style.gap='8px';
     cbMetaWrap.appendChild(cbMeta); cbMetaWrap.appendChild(document.createTextNode('METACOM nutzen'));
     field('METACOM-Nutzung', cbMetaWrap);
-
-    const cbXl=document.createElement('input'); cbXl.type='checkbox'; cbXl.checked=state.excel_write;
-    cbXl.addEventListener('change',()=>{state.excel_write=cbXl.checked;markDirty();});
-    const cbXlWrap=document.createElement('label'); cbXlWrap.style.display='flex'; cbXlWrap.style.alignItems='center'; cbXlWrap.style.gap='8px';
-    cbXlWrap.appendChild(cbXl); cbXlWrap.appendChild(document.createTextNode('Excel-Chat darf Dateien ändern'));
-    field('EXCEL schreiben', cbXlWrap);
+  }
 
   const cbXl=document.createElement('input'); cbXl.type='checkbox';
   cbXl.addEventListener('change',()=>{state.excel_write=cbXl.checked;});
   const cbXlWrap=document.createElement('label'); cbXlWrap.style.display='flex'; cbXlWrap.style.alignItems='center'; cbXlWrap.style.gap='8px';
   cbXlWrap.appendChild(cbXl); cbXlWrap.appendChild(document.createTextNode('Excel-Chat darf Dateien ändern'));
   field('EXCEL schreiben', cbXlWrap);
-  }
 
   const manHost=document.createElement('div');
   function renderManage(){
@@ -652,6 +668,71 @@ document.getElementById('n-create').addEventListener('click',async()=>{
     ['n-user','n-pass','n-first','n-last','n-dienststelle','n-funktion','n-telefon','n-email','n-sprache'].forEach(id=>document.getElementById(id).value='');
     statusMsg('ok','Nutzer „'+username+'" angelegt.'+(d.mailSent?' Zugangsdaten per Mail versendet.':'')); load();
   }catch(e){ statusMsg('err','Anlegen fehlgeschlagen: '+e.message); } finally{ btn.disabled=false; btn.textContent='Anlegen'; }
+});
+
+// ── Rundmail-Modal ("Mail an alle User") ──
+let BC_BRAND = 'FreiKI';
+fetch('/api/brand').then(r => r.json()).then(b => { if (b && b.name) BC_BRAND = b.name; }).catch(() => {});
+const bcDefaultSubject = () => `${BC_BRAND}: Aktualisiertes Benutzerhandbuch verfügbar`;
+const bcDefaultText = () => `Liebe Nutzerinnen und Nutzer,
+
+aufgrund der laufenden Weiterentwicklung von ${BC_BRAND} steht Ihnen ab sofort ein aktualisiertes Benutzerhandbuch zur Verfügung (siehe Anhang).
+
+Wir empfehlen einen Blick ins neue Handbuch, um die aktuellen Funktionen optimal zu nutzen.
+
+Bei Fragen stehen wir Ihnen gerne zur Verfügung.
+
+Viele Grüße
+Ihr ${BC_BRAND}-Team`;
+
+function broadcastRecipientCount(){
+  return USERS.filter(u => !u.suspended && (u.email||'').trim()).length;
+}
+
+document.getElementById('broadcast-mail-btn').addEventListener('click', () => {
+  const n = broadcastRecipientCount();
+  document.getElementById('broadcast-recipients').textContent = n
+    ? `Wird an ${n} aktive Nutzer mit hinterlegter E-Mail-Adresse gesendet.`
+    : 'Kein aktiver Nutzer mit hinterlegter E-Mail-Adresse gefunden.';
+  document.getElementById('bc-subject').value = bcDefaultSubject();
+  document.getElementById('bc-text').value = bcDefaultText();
+  document.getElementById('bc-handbuch').checked = true;
+  document.getElementById('bc-file').value = '';
+  document.getElementById('bc-status').className = 'status-msg';
+  document.getElementById('bc-status').textContent = '';
+  document.getElementById('bc-send').disabled = !n;
+  document.getElementById('broadcast-modal').classList.add('show');
+});
+function closeBroadcast(){ document.getElementById('broadcast-modal').classList.remove('show'); }
+document.getElementById('broadcast-close').addEventListener('click', closeBroadcast);
+document.getElementById('broadcast-modal').addEventListener('click', e => { if (e.target.id === 'broadcast-modal') closeBroadcast(); });
+
+document.getElementById('bc-send').addEventListener('click', async () => {
+  const subject = document.getElementById('bc-subject').value.trim();
+  const text = document.getElementById('bc-text').value.trim();
+  if (!subject || !text) { const s = document.getElementById('bc-status'); s.className = 'status-msg err'; s.textContent = 'Betreff und Text erforderlich.'; return; }
+  const n = broadcastRecipientCount();
+  if (!confirm(`Rundmail jetzt an ${n} Nutzer senden? Das kann nicht rückgängig gemacht werden.`)) return;
+  const btn = document.getElementById('bc-send'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+  const status = document.getElementById('bc-status'); status.className = 'status-msg'; status.textContent = '';
+  const fd = new FormData();
+  fd.append('subject', subject);
+  fd.append('text', text);
+  fd.append('includeHandbuch', document.getElementById('bc-handbuch').checked ? '1' : '0');
+  const file = document.getElementById('bc-file').files[0];
+  if (file) fd.append('attachment', file);
+  try {
+    const r = await fetch('/api/admin/broadcast-mail', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || r.status);
+    status.className = 'status-msg ok';
+    status.textContent = `✓ Versendet an ${d.sent} von ${d.total} Nutzern.` + (d.failed ? ` ${d.failed} fehlgeschlagen.` : '');
+  } catch (e) {
+    status.className = 'status-msg err';
+    status.textContent = 'Versand fehlgeschlagen: ' + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Senden';
+  }
 });
 
 (async () => { if (await ensureAdmin()) load(); })();

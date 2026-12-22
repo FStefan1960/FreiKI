@@ -99,6 +99,13 @@ const uploadPptxTemplate = multer({
   }
 });
 
+// Für Anhänge der Admin-Rundmail ("Mail an alle User", siehe adminRoutes.js) - optional,
+// daher kein fileFilter nötig (Route läuft auch ohne req.file).
+const uploadBroadcastMail = multer({
+  dest: '/tmp/broadcast_mail_uploads/',
+  limits: { fileSize: 20 * 1024 * 1024 },
+});
+
 // Die Routen löschen ihre Uploads nach Gebrauch selbst; das hier ist nur das Auffangnetz für Reste
 // (abgebrochene Anfragen, Neustarts). Standard 2 h. /tmp/uploads/ enthält u. a. Audio/Video für die
 // Hintergrund-Transkription (kann bei belegter GPU lange warten) und bekommt deshalb 6 h.
@@ -110,7 +117,7 @@ const EXCEL_DIR = '/tmp/excel_uploads/';
 
 // Temp-Dateien aus den Upload-Verzeichnissen löschen (Standard 2 h, /tmp/uploads/ 6 h)
 function cleanupUploads() {
-  ['/tmp/uploads/', '/tmp/kb_uploads/', '/tmp/excel_uploads/', '/tmp/form_scan_uploads/', '/tmp/pptx_template_uploads/'].forEach(dir => {
+  ['/tmp/uploads/', '/tmp/kb_uploads/', '/tmp/excel_uploads/', '/tmp/form_scan_uploads/', '/tmp/pptx_template_uploads/', '/tmp/broadcast_mail_uploads/'].forEach(dir => {
     try {
       const maxAge = DIR_MAX_AGE_MS[dir] || DEFAULT_MAX_AGE_MS;
       const files = fs.readdirSync(dir);
@@ -149,4 +156,4 @@ function startUploadCleanupSchedule() {
   setInterval(cleanupUploads, 15 * 60 * 1000).unref();
 }
 
-module.exports = { upload, uploadAudio, uploadVideo, uploadDictation, uploadKB, uploadFormScan, uploadPptxTemplate, cleanupUploads, startUploadCleanupSchedule };
+module.exports = { upload, uploadAudio, uploadVideo, uploadDictation, uploadKB, uploadFormScan, uploadPptxTemplate, uploadBroadcastMail, cleanupUploads, startUploadCleanupSchedule };

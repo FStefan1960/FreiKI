@@ -243,4 +243,24 @@ async function sendReportMail(to, subject, { text, html } = {}) {
   });
 }
 
-module.exports = { sendWelcomeMail, sendBgtWelcomeMail, sendPasswordResetMail, sendTranscriptMail, sendTranscriptFailureMail, sendStructuredTranscriptMail, sendStructureFailureMail, sendSensitiveQueryReportMail, sendRegistrationNotificationMail, sendReportMail, findHandbuchPath };
+// Rundmail an mehrere Nutzer (Admin-Tool "Mail an alle User", siehe adminRoutes.js) - einzeln
+// statt To:/Bcc: mit allen Adressen zusammen, damit Empfänger sich untereinander nicht sehen.
+async function sendBroadcastMail(recipients, subject, text, attachments = []) {
+  const list = [...new Set((recipients || []).filter(Boolean))];
+  if (!list.length || !config.SMTP_HOST) return { sent: 0, failed: 0 };
+  const brand = getBrandConfig();
+  const transporter = createTransporter();
+  let sent = 0, failed = 0;
+  for (const to of list) {
+    try {
+      await transporter.sendMail({ from: `${brand.name} <${config.SMTP_FROM}>`, to, subject, text, attachments });
+      sent++;
+    } catch (e) {
+      console.error('sendBroadcastMail:', to, e.message);
+      failed++;
+    }
+  }
+  return { sent, failed };
+}
+
+module.exports = { sendWelcomeMail, sendBgtWelcomeMail, sendPasswordResetMail, sendTranscriptMail, sendTranscriptFailureMail, sendStructuredTranscriptMail, sendStructureFailureMail, sendSensitiveQueryReportMail, sendRegistrationNotificationMail, sendReportMail, sendBroadcastMail, findHandbuchPath };

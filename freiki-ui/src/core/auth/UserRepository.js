@@ -225,6 +225,15 @@ async function listAdminEmails() {
   return rows.map((r) => r.email);
 }
 
+// Rundmail an alle regulären Nutzer (Admin-Tool "Mail an alle User") - gesperrte Konten und
+// noch nicht freigeschaltete Selbstregistrierungen bewusst ausgeschlossen.
+async function listActiveEmails() {
+  const { rows } = await pool.query(
+    "SELECT DISTINCT email FROM freiki_users WHERE suspended=false AND pending_approval=false AND email IS NOT NULL AND email <> ''"
+  );
+  return rows.map((r) => r.email);
+}
+
 // ── 2FA (TOTP) ────────────────────────────────────────────────
 // Secret wird bereits beim Setup-Start geschrieben (aber totp_enabled bleibt false),
 // damit /api/2fa/confirm nur noch den Code prüfen muss statt den Secret erneut zu übergeben.
@@ -284,7 +293,7 @@ const isValidEmail    = (s) => typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@
 module.exports = {
   VALID_ROLES, ensureSchema, findByUsername, findById, findProfileById, findLiveAreasById, findLiveLanguageById, findExcelWriteById,
   findByEmailForReset, findByNameAny,
-  listAll, listPending, create, update, updatePasswordHash, updateLanguage, updateEnterToSend, remove, listAdminEmails,
+  listAll, listPending, create, update, updatePasswordHash, updateLanguage, updateEnterToSend, remove, listAdminEmails, listActiveEmails,
   generateUniqueUsername,
   setPendingTotpSecret, enableTotp, disableTotp, updateBackupCodes, completeTraining, declineTraining, resetTraining, ackBreakingNews,
   setResetToken, findByResetTokenHash, clearResetToken,

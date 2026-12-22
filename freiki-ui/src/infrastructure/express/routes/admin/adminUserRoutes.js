@@ -1,8 +1,14 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
+const { config } = require('../../../../shared/config');
+const { getBrandConfig } = require('../../../../shared/config/BrandConfig');
 const AuthService = require('../../../../core/auth/AuthService');
 const users = require('../../../../core/auth/UserRepository');
 const auditLog = require('../../../../core/audit/AdminAuditRepository');
 const { asyncHandler } = require('../../../../shared/utils/asyncHandler');
+const { uploadBroadcastMail } = require('../../../storage/FileStorage');
+const emailService = require('../../../../core/integrations/EmailService');
 
 const router = express.Router();
 
@@ -121,6 +127,36 @@ router.delete('/api/admin/users/:id', asyncHandler(async (req, res) => {
     auditLog.log(req.admin, 'user.delete', { id, username: target?.username }, { role: target?.role });
     res.json({ ok: true });
   } catch (e) { console.error('admin/users DELETE:', e.message); res.status(500).json({ error: 'Löschen fehlgeschlagen' }); }
+}));
+
+// Rundmail an alle aktiven Nutzer mit hinterlegter E-Mail (users.html, "Mail an alle User") -
+// Anhang optional per Upload, plus Checkbox für das aktuelle Benutzerhandbuch (dieselbe Datei
+// wie beim Willkommensmail-Anhang in AuthService.js).
+router.post('/api/admin/broadcast-mail', uploadBroadcastMail.single('attachment'), asyncHandler(async (req, res) => {
+  const cleanupUpload = () => { if (req.file) { try { fs.unlinkSync(req.file.path); } catch (_) {} } };
+  const subject = (req.body.subject || '').trim();
+  const text = (req.body.text || '').trim();
+  const includeHandbuch = req.body.includeHandbuch === 'true' || req.body.includeHandbuch === '1';
+  if (!subject || !text) { cleanupUpload(); return res.status(400).json({ error: 'Betreff und Text erforderlich.' }); }
+  try {
+    const recipients = await users.listActiveEmails();
+    if (!recipients.length) { cleanupUpload(); return res.status(400).json({ error: 'Keine Empfänger mit hinterlegter E-Mail-Adresse gefunden.' }); }
+    const brand = getBrandConfig();
+    const attachments = [];
+    if (req.file) attachments.push({ filename: req.file.originalname, path: req.file.path });
+    if (includeHandbuch) {
+      const handbuchPath = path.join(config.APP_ROOT, `${brand.name}_Benutzerhandbuch.pdf`);
+      if (fs.existsSync(handbuchPath)) attachments.push({ filename: `${brand.name}_Benutzerhandbuch.pdf`, path: handbuchPath });
+    }
+    const result = await emailService.sendBroadcastMail(recipients, subject, text, attachments);
+    cleanupUpload();
+    auditLog.log(req.admin, 'user.broadcast_mail', {}, { total: recipients.length, sent: result.sent, failed: result.failed, subject });
+    res.json({ ok: true, total: recipients.length, ...result });
+  } catch (e) {
+    cleanupUpload();
+    console.error('broadcast-mail:', e.message);
+    res.status(500).json({ error: 'Versand fehlgeschlagen' });
+  }
 }));
 
 // ── Registrierungsanfragen (öffentliches Anmeldeformular, siehe registrationRoutes.js) ──
