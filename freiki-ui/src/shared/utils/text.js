@@ -1,8 +1,26 @@
 const fetch = require('node-fetch');
 const crypto = require('crypto');
 
-function fetchWithTimeout(url, options, ms = 120_000) {
-  return fetch(url, { ...options, signal: AbortSignal.timeout(ms) });
+// LLM-/Embedding-Anbieter (z. B. DeepInfra) antworten bei Last kurzzeitig mit
+// 429 "Model busy" oder 5xx. Diese Aufrufe sind gefahrlos wiederholbar, daher
+// hier zentral bis zu 2 weitere Versuche – nur für /chat/completions und /embeddings,
+// nicht für andere POSTs (Mail, Paperless …).
+const LLM_RETRY_PATH = /\/(chat\/completions|embeddings)(\?|$)/;
+const LLM_RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
+const LLM_RETRY_DELAYS_MS = [1500, 4000];
+
+async function fetchWithTimeout(url, options, ms = 120_000) {
+  const retryable = typeof url === 'string' && LLM_RETRY_PATH.test(url);
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, { ...options, signal: AbortSignal.timeout(ms) });
+    if (!retryable || !LLM_RETRY_STATUS.has(res.status) || attempt >= LLM_RETRY_DELAYS_MS.length) return res;
+    let wait = LLM_RETRY_DELAYS_MS[attempt];
+    const ra = Number(res.headers.get('retry-after'));
+    if (ra > 0 && ra <= 10) wait = Math.max(wait, ra * 1000);
+    try { await res.text(); } catch { /* Body verwerfen */ }
+    console.warn(`[llm-retry] ${url.replace(/^https?:\/\/[^/]+/, '')} HTTP ${res.status}, Versuch ${attempt + 2} in ${wait} ms`);
+    await new Promise(r => setTimeout(r, wait));
+  }
 }
 
 async function withRetry(fn, retries = 2, delayMs = 1000) {
