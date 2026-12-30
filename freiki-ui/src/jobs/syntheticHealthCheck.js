@@ -12,6 +12,10 @@ const { sendTelegramMessage } = require('../core/integrations/TelegramService');
 const { getBrandConfig } = require('../shared/config/BrandConfig');
 const { isTranscribing } = require('../core/speech/TranscriptionService');
 
+// Kurze Aussetzer des externen LLM-Anbieters (429/leere Antwort) sind nach Sekunden bis
+// wenigen Minuten vorbei - daher erst alarmieren, wenn ein Test auch bei der Nachprüfung scheitert.
+const RECHECK_DELAY_MS = 3 * 60 * 1000;
+
 const SELF_URL = `http://127.0.0.1:${config.PORT}`;
 
 async function testLLM() {
@@ -20,7 +24,11 @@ async function testLLM() {
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.VLLM_API_KEY}` },
     body: JSON.stringify({ model: config.VLLM_MODEL, messages: [{ role: 'user', content: 'Hallo' }], max_tokens: 10 }),
   }, 30000);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) {
+    // Ablehnungsgrund mitnehmen (z. B. Überlast vs. Kontolimit), sonst ist ein 429 nicht einzuordnen.
+    const reason = (await r.text().catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 200);
+    throw new Error(`HTTP ${r.status}${reason ? ` - ${reason}` : ''}`);
+  }
   const d = await r.json();
   if (!d.choices?.[0]) throw new Error('Keine Antwort');
 }
@@ -58,6 +66,8 @@ async function testLoginAndRag() {
     } catch { /* nicht-JSON-Zeile ignorieren */ }
   }
   answer = answer.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+  // Fehler nach Stream-Start schickt ChatService als normalen Text "⚠️ ..." mit HTTP 200.
+  if (answer.startsWith('⚠️')) throw new Error('RAG-Chat: ' + answer.replace(/^⚠️\s*/, '').slice(0, 200));
   if (!answer) throw new Error('RAG-Chat: Keine Antwort erhalten (Modus w_hilfe) - LLM, Embedding oder RAG-DB gestört');
 }
 
@@ -88,6 +98,16 @@ async function testWhisper() {
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
 }
 
+async function runChecks(checks) {
+  const failed = [];
+  for (const [label, fn] of checks) {
+    try { await fn(); } catch (e) { failed.push({ label, fn, message: e.message }); }
+  }
+  return failed;
+}
+
+const describe = failed => failed.map(f => `${f.label}: ${f.message}`);
+
 async function run() {
   const checks = [
     ['LLM', testLLM],
@@ -96,11 +116,17 @@ async function run() {
     ['Archiv', testArchive],
     ['Whisper', testWhisper],
   ];
-  const errors = [];
-  for (const [label, fn] of checks) {
-    try { await fn(); } catch (e) { errors.push(`${label}: ${e.message}`); }
+  const firstFailed = await runChecks(checks);
+  if (!firstFailed.length) return;
+  console.warn(`[health-check] Fehler, Nachprüfung in ${RECHECK_DELAY_MS / 1000} s: ${describe(firstFailed).join(' | ')}`);
+
+  await new Promise(resolve => setTimeout(resolve, RECHECK_DELAY_MS));
+  const errors = describe(await runChecks(firstFailed.map(f => [f.label, f.fn])));
+  if (!errors.length) {
+    console.warn('[health-check] Nachprüfung ok, kein Alarm');
+    return;
   }
-  if (!errors.length) return;
+  console.error(`[health-check] Nachprüfung erneut fehlgeschlagen, Alarm: ${errors.join(' | ')}`);
 
   const appName = getBrandConfig().name;
   await sendTelegramMessage(`🚨 ${appName} Health-Check: ${errors.length} Problem(e)\n\n${errors.join('\n')}`);
