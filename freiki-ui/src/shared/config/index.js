@@ -20,6 +20,9 @@ const config = {
   VLLM_URL: process.env.VLLM_URL || 'http://vllm:8000',
   VLLM_API_KEY: process.env.VLLM_API_KEY || '',
   VLLM_MODEL: process.env.VLLM_MODEL || 'barrydeen/Qwen3.8-27B-AWQ-4bit',
+  // Ersatzmodell beim selben Anbieter, wenn VLLM_MODEL überlastet ist (siehe fetchWithTimeout). Leer = aus.
+  VLLM_FALLBACK_MODEL: process.env.VLLM_FALLBACK_MODEL || '',
+  LLM_STREAM_HEADER_TIMEOUT_MS: 20_000,
   VLLM_EMBED_URL: process.env.VLLM_EMBED_URL || 'http://vLLM-Embedding:8001/v1/embeddings',
   VLLM_EMBED_MODEL: process.env.VLLM_EMBED_MODEL || 'BAAI/bge-m3',
 

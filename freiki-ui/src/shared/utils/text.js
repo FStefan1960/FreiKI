@@ -1,5 +1,6 @@
 const fetch = require('node-fetch');
 const crypto = require('crypto');
+const { config } = require('../config');
 
 // LLM-/Embedding-Anbieter (z. B. DeepInfra) antworten bei Last kurzzeitig mit
 // 429 "Model busy" oder 5xx. Diese Aufrufe sind gefahrlos wiederholbar, daher
@@ -9,8 +10,56 @@ const LLM_RETRY_PATH = /\/(chat\/completions|embeddings)(\?|$)/;
 const LLM_RETRY_STATUS = new Set([429, 500, 502, 503, 504]);
 const LLM_RETRY_DELAYS_MS = [1500, 4000];
 
+// Ausweichmodell (VLLM_FALLBACK_MODEL, leer = aus): Bleibt das Hauptmodell nach einer
+// Wiederholung überlastet, geht dieselbe Anfrage an ein zweites Modell desselben Anbieters.
+// Streams liefern normalerweise nach 1-5 s die Antwort-Header; kommt so lange nichts, hängt
+// das Hauptmodell und es wird ebenfalls gewechselt (config.LLM_STREAM_HEADER_TIMEOUT_MS).
+function buildFallbackRequest(url, options) {
+  const fallback = config.VLLM_FALLBACK_MODEL;
+  if (!fallback || fallback === config.VLLM_MODEL) return null;
+  if (url !== `${config.VLLM_URL}/chat/completions` || typeof options?.body !== 'string') return null;
+  try {
+    const body = JSON.parse(options.body);
+    if (body.model !== config.VLLM_MODEL) return null;
+    return { stream: body.stream === true, options: { ...options, body: JSON.stringify({ ...body, model: fallback }) } };
+  } catch { return null; }
+}
+
+// Bricht nur ab, solange noch keine Header da sind - ein laufender Stream bleibt unberührt.
+async function fetchWithHeaderTimeout(url, options, ms, headerMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), headerMs);
+  try {
+    return await fetch(url, { ...options, signal: AbortSignal.any([AbortSignal.timeout(ms), ctrl.signal]) });
+  } catch (e) {
+    if (ctrl.signal.aborted) return null;
+    throw e;
+  } finally { clearTimeout(timer); }
+}
+
 async function fetchWithTimeout(url, options, ms = 120_000) {
   const retryable = typeof url === 'string' && LLM_RETRY_PATH.test(url);
+  const path = retryable ? url.replace(/^https?:\/\/[^/]+/, '') : '';
+  const fallback = retryable ? buildFallbackRequest(url, options) : null;
+  if (fallback) {
+    const headerMs = config.LLM_STREAM_HEADER_TIMEOUT_MS;
+    let reason = '';
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = fallback.stream && ms > headerMs
+        ? await fetchWithHeaderTimeout(url, options, ms, headerMs)
+        : await fetch(url, { ...options, signal: AbortSignal.timeout(ms) });
+      if (!res) { reason = `keine Antwort nach ${headerMs / 1000} s`; break; }
+      if (!LLM_RETRY_STATUS.has(res.status)) return res;
+      reason = `HTTP ${res.status}`;
+      try { await res.text(); } catch { /* Body verwerfen */ }
+      if (attempt === 0) {
+        console.warn(`[llm-retry] ${path} ${reason}, Versuch 2 in ${LLM_RETRY_DELAYS_MS[0]} ms`);
+        await new Promise(r => setTimeout(r, LLM_RETRY_DELAYS_MS[0]));
+      }
+    }
+    console.warn(`[llm-fallback] ${config.VLLM_MODEL}: ${reason}, wechsle auf ${config.VLLM_FALLBACK_MODEL}`);
+    options = fallback.options;
+  }
   for (let attempt = 0; ; attempt++) {
     const res = await fetch(url, { ...options, signal: AbortSignal.timeout(ms) });
     if (!retryable || !LLM_RETRY_STATUS.has(res.status) || attempt >= LLM_RETRY_DELAYS_MS.length) return res;
@@ -18,7 +67,7 @@ async function fetchWithTimeout(url, options, ms = 120_000) {
     const ra = Number(res.headers.get('retry-after'));
     if (ra > 0 && ra <= 10) wait = Math.max(wait, ra * 1000);
     try { await res.text(); } catch { /* Body verwerfen */ }
-    console.warn(`[llm-retry] ${url.replace(/^https?:\/\/[^/]+/, '')} HTTP ${res.status}, Versuch ${attempt + 2} in ${wait} ms`);
+    console.warn(`[llm-retry] ${path} HTTP ${res.status}, Versuch ${attempt + 2} in ${wait} ms`);
     await new Promise(r => setTimeout(r, wait));
   }
 }
